@@ -90,6 +90,68 @@ def marble(base: str, seed: int) -> Image.Image:
     return img
 
 
+def damask(base: str) -> Image.Image:
+    img = Image.new("RGB", (SIZE, SIZE), shade(base, 0))
+    dr = ImageDraw.Draw(img)
+    motif, accent = shade(base, -18), shade(base, 20)
+    step = SIZE // 4
+    for ix in range(-1, 5):
+        for iy in range(-1, 5):
+            cx = ix * step + (0 if iy % 2 == 0 else step // 2)
+            cy = iy * step
+            r = step * 0.34
+            dr.polygon([(cx, cy - r), (cx + r * 0.72, cy), (cx, cy + r), (cx - r * 0.72, cy)], outline=motif, width=3)
+            dr.ellipse([cx - r * 0.18, cy - r * 0.18, cx + r * 0.18, cy + r * 0.18], fill=accent)
+            dr.ellipse([cx + step / 2 - 3, cy + step / 2 - 3, cx + step / 2 + 3, cy + step / 2 + 3], fill=motif)
+    return img
+
+
+def floral(base: str) -> Image.Image:
+    img = Image.new("RGB", (SIZE, SIZE), shade(base, 0))
+    dr = ImageDraw.Draw(img)
+    petal, leaf = shade(base, -16), shade(base, -26)
+    step = SIZE // 3
+    for ix in range(3):
+        for iy in range(3):
+            cx, cy, r = ix * step + step / 2, iy * step + step / 2, step * 0.3
+            for p in range(5):
+                a = (p * 2 * math.pi / 5) + (ix + iy) * 0.5 - math.pi / 2
+                px, py = cx + r * 0.62 * math.cos(a), cy + r * 0.62 * math.sin(a)
+                dr.ellipse([px - r * 0.34, py - r * 0.34, px + r * 0.34, py + r * 0.34], fill=petal)
+            dr.ellipse([cx - r * 0.3, cy - r * 0.3, cx + r * 0.3, cy + r * 0.3], fill=shade(base, 26))
+            dr.ellipse([cx + r * 0.45, cy + r * 0.35, cx + r * 1.25, cy + r * 0.75], fill=leaf)
+    return img
+
+
+def geo(base: str) -> Image.Image:
+    img = Image.new("RGB", (SIZE, SIZE), shade(base, 0))
+    dr = ImageDraw.Draw(img)
+    step = SIZE // 10
+    for row in range(10):
+        for col in range(10):
+            cx = col * step * 2 + (0 if row % 2 == 0 else step)
+            cy = row * step
+            r = step * 0.95
+            dr.polygon([(cx, cy - r), (cx + r, cy), (cx, cy + r), (cx - r, cy)], fill=shade(base, -13 if (row + col) % 2 == 0 else 7))
+    return img
+
+
+def stone(base: str, seed: int) -> Image.Image:
+    rnd = random.Random(seed)
+    img = Image.new("RGB", (SIZE, SIZE), shade(base, -30))
+    dr = ImageDraw.Draw(img)
+    y = 0
+    while y < SIZE:
+        row_h = SIZE // 5 + rnd.random() * 14
+        x = -rnd.random() * 30
+        while x < SIZE:
+            w = SIZE // 3 + rnd.random() * SIZE // 4
+            dr.rectangle([x + 3, y + 3, x + w - 3, y + row_h - 3], fill=shade(base, int(rnd.random() * 16 - 8)))
+            x += w
+        y += row_h
+    return img
+
+
 def main() -> None:
     os.makedirs(OUT, exist_ok=True)
     jobs = {
@@ -105,6 +167,12 @@ def main() -> None:
         "bath-wall-white.jpg": tiles("#F4F6F5", 6, "#E3E8E6"),
         "bath-wall-mint.jpg": tiles("#DDEEE8", 6, "#EFF4F1"),
         "bath-wall-blue.jpg": tiles("#B9CBD2", 6, "#E8EEF0"),
+        "wallpaper-damask-cream.jpg": damask("#E9DFC8"),
+        "wallpaper-damask-terracotta.jpg": damask("#C98A6B"),
+        "wallpaper-floral-sage.jpg": floral("#B7C0AC"),
+        "wallpaper-geo-blue.jpg": geo("#A9B7C7"),
+        "floor-stone-travertine.jpg": stone("#D8CBB2", 53),
+        "floor-stone-gray.jpg": stone("#9B9B96", 54),
     }
     for name, img in jobs.items():
         path = os.path.join(OUT, name)

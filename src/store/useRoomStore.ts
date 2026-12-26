@@ -119,7 +119,9 @@ export const useRoomStore = create<RoomState>()(
         const catalog = getCatalogItem(catalogId);
         const { room, items } = get();
         const sameTypeCount = items.filter((it) => it.catalogId === catalogId).length;
-        const offset = (sameTypeCount % 5) * 0.35 - 0.7;
+        // Task 008: پخش‌شدن آیتم‌های افزوده متوالی (حتی از نوع‌های مختلف) برای جلوگیری از هم‌پوشانی کامل
+        const sequence = items.length + sameTypeCount;
+        const offset = (sequence % 5) * 0.35 - 0.7;
         const uid = createUid();
         const position = clampToRoom(
           room,

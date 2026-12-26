@@ -53,6 +53,29 @@ export const WALL_STRUCTURE_OPTIONS: { id: WallMaterialId; labelFa: string }[] =
   { id: 'brick', labelFa: 'آجر سنتی' },
   { id: 'panel', labelFa: 'پنل چوبی عمودی' },
   { id: 'tile', labelFa: 'کاشی سرامیکی' },
+  { id: 'stone', labelFa: 'دیوارپوش سنگ طبیعی' },
+];
+
+/* ------------------------------------------------------------------ */
+/* کاغذدیواری — Task 008                                               */
+/* ------------------------------------------------------------------ */
+
+export interface WallpaperOption {
+  id: string;
+  labelFa: string;
+  hex: string;
+  /** روی RoomConfig.wallMaterial ست می‌شود */
+  material: WallMaterialId;
+  pattern: PatternKind;
+  texturePath: string;
+}
+
+/** چهار طرح کاغذدیواری؛ انتخاب هر کدام جنس + رنگ زمینه را با هم ست می‌کند */
+export const WALLPAPER_OPTIONS: WallpaperOption[] = [
+  { id: 'wallpaper-damask-cream', labelFa: 'داماسک کرم طلایی', hex: '#e9dfc8', material: 'wallpaperDamask', pattern: 'damask', texturePath: '/textures/materials/wallpaper-damask-cream.jpg' },
+  { id: 'wallpaper-damask-terracotta', labelFa: 'داماسک سفالی', hex: '#c98a6b', material: 'wallpaperDamask', pattern: 'damask', texturePath: '/textures/materials/wallpaper-damask-terracotta.jpg' },
+  { id: 'wallpaper-floral-sage', labelFa: 'گلدار سبز مریم‌گلی', hex: '#b7c0ac', material: 'wallpaperFloral', pattern: 'wallpaperFloral', texturePath: '/textures/materials/wallpaper-floral-sage.jpg' },
+  { id: 'wallpaper-geo-blue', labelFa: 'هندسی آبی خاکستری', hex: '#a9b7c7', material: 'wallpaperGeo', pattern: 'wallpaperGeo', texturePath: '/textures/materials/wallpaper-geo-blue.jpg' },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -75,6 +98,9 @@ export const FLOORING_OPTIONS: FlooringOption[] = [
   { id: 'floor-marble', labelFa: 'مرمر', hex: '#cfc8b8', material: 'marble', pattern: 'marble', roughness: 0.3, texturePath: '/textures/materials/floor-marble.jpg' },
   { id: 'floor-light-ceramic', labelFa: 'سرامیک روشن', hex: '#e3e0d8', material: 'tile', pattern: 'tile', roughness: 0.35, texturePath: '/textures/materials/floor-light-ceramic.jpg' },
   { id: 'floor-dark-ceramic', labelFa: 'سرامیک تیره', hex: '#5c6663', material: 'tile', pattern: 'tile', roughness: 0.4, texturePath: '/textures/materials/floor-dark-ceramic.jpg' },
+  // Task 008: سنگ طبیعی
+  { id: 'floor-stone-travertine', labelFa: 'سنگ تراورتن کرم', hex: '#d8cbb2', material: 'stone', pattern: 'stone', roughness: 0.55, texturePath: '/textures/materials/floor-stone-travertine.jpg' },
+  { id: 'floor-stone-gray', labelFa: 'سنگ خاکستری', hex: '#9b9b96', material: 'stone', pattern: 'stone', roughness: 0.6, texturePath: '/textures/materials/floor-stone-gray.jpg' },
 ];
 
 /* ------------------------------------------------------------------ */
@@ -138,7 +164,7 @@ export const BATHROOM_WALL_TILES: BathroomTileOption[] = [
  * می‌شود (رنگ بدنه روشویی، قاب دوش، قاب آینه). توالت و وان ثابت سفید می‌مانند.
  */
 export const BATHROOM_FIXTURE_FINISHES: {
-  targetType: 'sink' | 'shower' | 'mirror';
+  targetType: 'sink' | 'shower' | 'mirror' | 'bathroomCabinet';
   labelFa: string;
   options: MaterialSwatchOption[];
 }[] = [
@@ -167,6 +193,15 @@ export const BATHROOM_FIXTURE_FINISHES: {
       { id: 'mirror-wood', labelFa: 'چوب گردویی', hex: '#8a5a3b' },
       { id: 'mirror-gold', labelFa: 'طلایی', hex: '#c9a24b' },
       { id: 'mirror-dark', labelFa: 'دودی', hex: '#3f3f46' },
+    ],
+  },
+  {
+    targetType: 'bathroomCabinet',
+    labelFa: 'کابینت حمام',
+    options: [
+      { id: 'bath-cabinet-walnut', labelFa: 'گردویی', hex: '#8a5a3b' },
+      { id: 'bath-cabinet-white', labelFa: 'سفید گرم', hex: '#e8e2d5' },
+      { id: 'bath-cabinet-navy', labelFa: 'سرمه‌ای', hex: '#31485f' },
     ],
   },
 ];

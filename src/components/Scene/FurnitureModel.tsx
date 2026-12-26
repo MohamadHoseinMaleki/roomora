@@ -1,7 +1,8 @@
-import { Suspense, useEffect, useMemo } from 'react';
+import { Component, Suspense, useEffect, useMemo } from 'react';
+import type { ReactNode } from 'react';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
-import { useGLTF } from '@react-three/drei';
+import { Edges, useGLTF } from '@react-three/drei';
 import type { FurnitureInstance } from '../../types';
 import { getCatalogItem } from '../../data/catalog';
 import { getAssetEntry, type AssetCatalogEntry } from '../../data/assetCatalog';
@@ -414,6 +415,127 @@ function ShowerModel({ color }: { color: string }) {
   );
 }
 
+/** Task 008 — مدل‌های رویه‌ای جایگزین برای دارایی‌های تازه (fallback هنگام بارگذاری GLB) */
+function TvModel() {
+  return (
+    <group>
+      <Box position={[0, 0.52, 0]} size={[1.3, 0.78, 0.05]} color="#14181d" roughness={0.35} metalness={0.3} />
+      <Box position={[0, 0.52, 0.03]} size={[1.2, 0.68, 0.012]} color="#24344a" emissive="#35506e" emissiveIntensity={0.5} castShadow={false} />
+      <Box position={[0, 0.09, 0]} size={[0.09, 0.18, 0.09]} color="#14181d" />
+      <Box position={[0, 0.025, 0]} size={[0.55, 0.05, 0.22]} color="#14181d" />
+    </group>
+  );
+}
+
+function TvStandModel({ color }: { color: string }) {
+  return (
+    <group>
+      <Box position={[0, 0.32, 0]} size={[1.7, 0.46, 0.45]} color={color} roughness={0.65} />
+      <Box position={[-0.42, 0.32, 0.24]} size={[0.75, 0.36, 0.03]} color={shadeHex(color, 9)} roughness={0.6} />
+      <Box position={[0.42, 0.32, 0.24]} size={[0.75, 0.36, 0.03]} color={shadeHex(color, 9)} roughness={0.6} />
+      {[-0.75, 0.75].map((x) => (
+        <Box key={x} position={[x, 0.05, 0.12]} size={[0.08, 0.1, 0.08]} color={DARK_WOOD} />
+      ))}
+    </group>
+  );
+}
+
+function TableLampModel({ color, lit }: { color: string; lit: boolean }) {
+  return (
+    <group>
+      <Cyl position={[0, 0.02, 0]} args={[0.11, 0.13, 0.04, 16]} color={color} metalness={0.5} roughness={0.4} />
+      <Cyl position={[0, 0.28, 0]} args={[0.016, 0.016, 0.5, 10]} color={color} metalness={0.5} roughness={0.4} />
+      <Cyl position={[0, 0.52, 0]} args={[0.12, 0.17, 0.22, 18]} color="#f3e2c2" roughness={0.9} emissive="#ffb46b" emissiveIntensity={lit ? 1.2 : 0.08} />
+      {lit ? <pointLight position={[0, 0.52, 0]} intensity={2.2} distance={2.6} color="#ffb46b" decay={1.6} /> : null}
+    </group>
+  );
+}
+
+function RugPlainModel({ color }: { color: string }) {
+  return (
+    <group>
+      <Box position={[0, 0.015, 0]} size={[2.4, 0.03, 1.7]} color={color} roughness={1} />
+      <Box position={[0, 0.032, 0]} size={[2.15, 0.006, 1.45]} color={shadeHex(color, -12)} roughness={1} castShadow={false} />
+    </group>
+  );
+}
+
+function RoundTableModel({ color }: { color: string }) {
+  return (
+    <group>
+      <Cyl position={[0, 0.71, 0]} args={[0.45, 0.45, 0.045, 28]} color={color} roughness={0.55} />
+      <Cyl position={[0, 0.36, 0]} args={[0.045, 0.045, 0.68, 12]} color={DARK_WOOD} roughness={0.6} />
+      <Cyl position={[0, 0.025, 0]} args={[0.26, 0.3, 0.05, 24]} color={color} roughness={0.6} />
+    </group>
+  );
+}
+
+function SideTableModel({ color }: { color: string }) {
+  return (
+    <group>
+      <Box position={[0, 0.74, 0]} size={[0.55, 0.05, 0.45]} color={color} roughness={0.6} />
+      <Box position={[0, 0.3, 0]} size={[0.46, 0.04, 0.36]} color={shadeHex(color, -12)} roughness={0.65} />
+      {[-0.23, 0.23].map((x) =>
+        [-0.17, 0.17].map((z) => <Box key={`${x}-${z}`} position={[x, 0.37, z]} size={[0.05, 0.74, 0.05]} color={DARK_WOOD} />),
+      )}
+    </group>
+  );
+}
+
+function BathroomCabinetModel({ color }: { color: string }) {
+  return (
+    <group>
+      <Box position={[0, 0.42, 0]} size={[0.7, 0.78, 0.4]} color={color} roughness={0.55} />
+      <Box position={[-0.17, 0.45, 0.21]} size={[0.3, 0.62, 0.03]} color={shadeHex(color, 10)} roughness={0.5} />
+      <Box position={[0.17, 0.45, 0.21]} size={[0.3, 0.62, 0.03]} color={shadeHex(color, 10)} roughness={0.5} />
+      <Box position={[0, 0.83, 0]} size={[0.74, 0.045, 0.44]} color="#ffffff" roughness={0.25} />
+      <Cyl position={[-0.04, 0.5, 0.24]} args={[0.014, 0.014, 0.16, 8]} color="#9fb0aa" metalness={0.8} roughness={0.3} />
+      <Cyl position={[0.04, 0.5, 0.24]} args={[0.014, 0.014, 0.16, 8]} color="#9fb0aa" metalness={0.8} roughness={0.3} />
+    </group>
+  );
+}
+
+function MirrorWallModel({ color }: { color: string }) {
+  return (
+    <group>
+      <Box position={[-0.26, 0.2, -0.02]} size={[0.05, 0.42, 0.05]} color={color} roughness={0.6} />
+      <Box position={[0.26, 0.2, -0.02]} size={[0.05, 0.42, 0.05]} color={color} roughness={0.6} />
+      <Box position={[0, 0.62, 0]} size={[0.65, 0.55, 0.045]} color={color} roughness={0.55} />
+      <Box position={[0, 0.62, 0.03]} size={[0.54, 0.44, 0.015]} color="#c3d6dc" metalness={0.55} roughness={0.12} emissive="#a9c2ca" emissiveIntensity={0.35} castShadow={false} />
+    </group>
+  );
+}
+
+/**
+ * Placeholder استاندارد Task 008 — وقتی فایل GLB در دسترس/سالم نیست،
+ * یک پروکسی نیمه‌شفاف دقیقاً با ابعاد کاتالوگ نشان داده می‌شود تا
+ * چیدمان، مقیاس و برخوردها همچنان درست بمانند و خطا پنهان نماند.
+ */
+export function PlaceholderModel({ item }: { item: FurnitureInstance }) {
+  const catalog = getCatalogItem(item.catalogId);
+  const [w, d, h] = catalog.size;
+  return (
+    <group>
+      <mesh position={[0, h / 2, 0]}>
+        <boxGeometry args={[w, h, d]} />
+        <meshStandardMaterial color={item.color} transparent opacity={0.38} roughness={0.9} depthWrite={false} />
+        <Edges color="#8a3f32" />
+      </mesh>
+    </group>
+  );
+}
+
+/** مرز خطای بارگذاری GLB: در صورت خرابی فایل، Placeholder استاندارد نمایش داده می‌شود */
+class GltfErrorBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+  override render(): ReactNode {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
 function ProceduralModel({ item, lit }: { item: FurnitureInstance; lit: boolean }) {
   switch (item.type) {
     case 'sofa':
@@ -454,6 +576,22 @@ function ProceduralModel({ item, lit }: { item: FurnitureInstance; lit: boolean 
       return <MirrorModel color={item.color} />;
     case 'shower':
       return <ShowerModel color={item.color} />;
+    case 'tv':
+      return <TvModel />;
+    case 'tvStand':
+      return <TvStandModel color={item.color} />;
+    case 'tableLamp':
+      return <TableLampModel color={item.color} lit={lit} />;
+    case 'rugPlain':
+      return <RugPlainModel color={item.color} />;
+    case 'roundTable':
+      return <RoundTableModel color={item.color} />;
+    case 'sideTable':
+      return <SideTableModel color={item.color} />;
+    case 'bathroomCabinet':
+      return <BathroomCabinetModel color={item.color} />;
+    case 'mirrorWall':
+      return <MirrorWallModel color={item.color} />;
     default:
       return <SofaModel color={item.color} />;
   }
@@ -576,9 +714,11 @@ export function FurnitureItem({ item, selected, lit }: FurnitureItemProps) {
       onPointerDown={handlePointerDown}
     >
       {entry.format === 'glb' && entry.assetPath ? (
-        <Suspense fallback={<ProceduralModel item={item} lit={lit} />}>
-          <GltfFurnitureModel entry={entry} item={item} lit={lit} />
-        </Suspense>
+        <GltfErrorBoundary fallback={<PlaceholderModel item={item} />}>
+          <Suspense fallback={<ProceduralModel item={item} lit={lit} />}>
+            <GltfFurnitureModel entry={entry} item={item} lit={lit} />
+          </Suspense>
+        </GltfErrorBoundary>
       ) : (
         <ProceduralModel item={item} lit={lit} />
       )}

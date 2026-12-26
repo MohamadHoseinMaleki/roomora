@@ -41,6 +41,7 @@ import {
   BATHROOM_LIGHTING_OPTIONS,
   BATHROOM_WALL_TILES,
   FLOORING_OPTIONS,
+  WALLPAPER_OPTIONS,
   WALL_STRUCTURE_OPTIONS,
 } from '../../data/materials';
 import { ROOM_PRESETS } from '../../data/presets';
@@ -75,6 +76,14 @@ const TYPE_ICONS: Record<FurnitureType, LucideIcon> = {
   sink: Droplets,
   mirror: Frame,
   shower: ShowerHead,
+  tv: Tv,
+  tvStand: Monitor,
+  tableLamp: Lamp,
+  rugPlain: LayoutGrid,
+  roundTable: Table,
+  sideTable: Table,
+  bathroomCabinet: Bath,
+  mirrorWall: Frame,
 };
 
 const LIGHT_ICONS: Record<LightingPresetId, LucideIcon> = {
@@ -514,6 +523,24 @@ export function ControlPanel() {
             <section>
               <SectionTitle>جنس دیوار</SectionTitle>
               <OptionCards options={WALL_STRUCTURE_OPTIONS} value={room.wallMaterial} onPick={(id) => setRoom({ wallMaterial: id })} />
+            </section>
+
+            <section>
+              <SectionTitle>کاغذدیواری</SectionTitle>
+              <TextureCards
+                options={WALLPAPER_OPTIONS}
+                activeId={
+                  WALLPAPER_OPTIONS.find(
+                    (o) =>
+                      o.material === room.wallMaterial &&
+                      o.hex.toLowerCase() === room.wallColor.toLowerCase(),
+                  )?.id ?? ''
+                }
+                onPick={(opt) => setRoom({ wallMaterial: opt.material, wallColor: opt.hex })}
+              />
+              <p className="mt-2 text-xs leading-5 text-stone-400">
+                انتخاب طرح، جنس و رنگ زمینه کاغذدیواری را یکجا اعمال می‌کند.
+              </p>
             </section>
 
             <section>

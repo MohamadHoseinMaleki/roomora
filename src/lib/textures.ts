@@ -10,7 +10,12 @@ export type PatternKind =
   | 'marble'
   | 'brick'
   | 'panel'
-  | 'plain';
+  | 'plain'
+  // Task 008
+  | 'damask'
+  | 'wallpaperFloral'
+  | 'wallpaperGeo'
+  | 'stone';
 
 function hexToRgb(hex: string): [number, number, number] {
   const clean = hex.replace('#', '');
@@ -48,12 +53,17 @@ const FLOOR_PATTERN: Record<FloorMaterialId, PatternKind> = {
   tile: 'tile',
   carpet: 'carpet',
   marble: 'marble',
+  stone: 'stone',
 };
 const WALL_PATTERN: Record<WallMaterialId, PatternKind> = {
   plain: 'plain',
   brick: 'brick',
   panel: 'panel',
   tile: 'bathTile',
+  wallpaperDamask: 'damask',
+  wallpaperFloral: 'wallpaperFloral',
+  wallpaperGeo: 'wallpaperGeo',
+  stone: 'stone',
 };
 
 export function floorPattern(material: FloorMaterialId): PatternKind {
@@ -245,6 +255,119 @@ function paintPlain(ctx: CanvasRenderingContext2D, base: string, size: number): 
   ctx.globalAlpha = 1;
 }
 
+/** کاغذدیواری داماسک: لوزی‌های تکرارشونده با نقطه مرکزی (نقش سنتی) */
+function paintDamask(ctx: CanvasRenderingContext2D, base: string, size: number): void {
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+  const motif = shadeHex(base, -18);
+  const accent = shadeHex(base, 20);
+  const step = size / 4;
+  for (let ix = -1; ix < 5; ix += 1) {
+    for (let iy = -1; iy < 5; iy += 1) {
+      const cx = ix * step + (iy % 2 === 0 ? 0 : step / 2);
+      const cy = iy * step;
+      const r = step * 0.34;
+      ctx.strokeStyle = motif;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx + r * 0.72, cy);
+      ctx.lineTo(cx, cy + r);
+      ctx.lineTo(cx - r * 0.72, cy);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = motif;
+      ctx.beginPath();
+      ctx.arc(cx + step / 2, cy + step / 2, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+/** کاغذدیواری گلدار: گل‌های پنج‌پر ساده با برگ */
+function paintFloral(ctx: CanvasRenderingContext2D, base: string, size: number): void {
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+  const petal = shadeHex(base, -16);
+  const leaf = shadeHex(base, -26);
+  const step = size / 3;
+  const drawFlower = (cx: number, cy: number, r: number, offset: number) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(offset);
+    for (let p = 0; p < 5; p += 1) {
+      ctx.save();
+      ctx.rotate((p * Math.PI * 2) / 5);
+      ctx.fillStyle = petal;
+      ctx.beginPath();
+      ctx.ellipse(0, -r * 0.62, r * 0.34, r * 0.62, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.fillStyle = shadeHex(base, 26);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = leaf;
+    ctx.beginPath();
+    ctx.ellipse(r * 0.85, r * 0.55, r * 0.42, r * 0.18, -0.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  };
+  for (let ix = 0; ix < 3; ix += 1) {
+    for (let iy = 0; iy < 3; iy += 1) {
+      drawFlower(ix * step + step / 2, iy * step + step / 2, step * 0.3, (ix + iy) * 0.5);
+    }
+  }
+}
+
+/** کاغذدیواری هندسی: لوزی‌های درهم مدرن */
+function paintGeo(ctx: CanvasRenderingContext2D, base: string, size: number): void {
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, size, size);
+  const step = size / 5 / 2;
+  for (let row = 0; row < 10; row += 1) {
+    for (let col = 0; col < 10; col += 1) {
+      const cx = col * step * 2 + (row % 2 === 0 ? 0 : step);
+      const cy = row * step;
+      const r = step * 0.95;
+      ctx.fillStyle = (row + col) % 2 === 0 ? shadeHex(base, -13) : shadeHex(base, 7);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - r);
+      ctx.lineTo(cx + r, cy);
+      ctx.lineTo(cx, cy + r);
+      ctx.lineTo(cx - r, cy);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+}
+
+/** سنگ طبیعی/تراورتن: بلوک‌های نامنظم با بندکشی تیره */
+function paintStone(ctx: CanvasRenderingContext2D, base: string, size: number): void {
+  const rand = seeded(53);
+  ctx.fillStyle = shadeHex(base, -30);
+  ctx.fillRect(0, 0, size, size);
+  let y = 0;
+  while (y < size) {
+    const rowH = size / 5 + rand() * 14;
+    let x = -rand() * 30;
+    while (x < size) {
+      const w = size / 3 + rand() * size / 4;
+      ctx.fillStyle = shadeHex(base, Math.round(rand() * 16 - 8));
+      ctx.fillRect(x + 3, y + 3, w - 6, rowH - 6);
+      ctx.fillStyle = 'rgba(255,255,255,0.13)';
+      ctx.fillRect(x + 3, y + 3, w - 6, 4);
+      x += w;
+    }
+    y += rowH;
+  }
+}
+
 /**
  * ساخت بافت رویه‌ای روی Canvas؛ بدون نیاز به هیچ فایل تصویری خارجی.
  * فراخوانی‌کننده مسئول dispose کردن بافت است.
@@ -281,6 +404,18 @@ export function createPatternTexture(kind: PatternKind, base: string): THREE.Can
       break;
     case 'carpet':
       paintCarpet(ctx, base, size);
+      break;
+    case 'damask':
+      paintDamask(ctx, base, size);
+      break;
+    case 'wallpaperFloral':
+      paintFloral(ctx, base, size);
+      break;
+    case 'wallpaperGeo':
+      paintGeo(ctx, base, size);
+      break;
+    case 'stone':
+      paintStone(ctx, base, size);
       break;
     case 'plain':
     default:

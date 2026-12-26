@@ -61,6 +61,7 @@ const catalog = {
   materials: {
     wall: matMod.WALL_MATERIAL_OPTIONS,
     wallStructures: matMod.WALL_STRUCTURE_OPTIONS,
+    wallpaper: matMod.WALLPAPER_OPTIONS,
     flooring: matMod.FLOORING_OPTIONS,
     curtains: matMod.CURTAIN_OPTIONS,
     lighting: matMod.LIGHTING_MATERIAL_OPTIONS,

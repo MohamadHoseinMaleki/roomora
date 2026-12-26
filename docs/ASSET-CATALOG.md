@@ -1,8 +1,9 @@
 # کاتالوگ دارایی و متریال رومورا — ASSET CATALOG
 
-**Task 004 — Agent 04 (Yousef)**
-وضعیت: ۱۴ دارایی GLB وصل‌شده و رندرشونده، ۱۱ دارایی آماده در Library، ۵ آیتم رویه‌ای داخلی.
-مجموع حجم GLBهای وصل‌شده: **۳۰۳ KB** — هر فایل زیر ۶۵ KB.
+**Task 004 — Agent 04 (Yousef)** · به‌روزرسانی Task 008
+وضعیت: **۲۲ دارایی GLB** وصل‌شده و رندرشونده، ۴ دارایی آماده در Library، ۵ آیتم رویه‌ای داخلی (Placeholder استاندارد).
+مجموع حجم GLBهای وصل‌شده: **۳۶۸ KB** — هر فایل زیر ۶۵ KB.
+بخش ۱۰ پایین، افزوده‌های Task 008 (کاغذدیواری، سنگ، ۸ دارایی جدید، API و استاندارد Placeholder) را مستند می‌کند.
 
 > اسکریپت تولید و راستی‌آزمایی خودکار: `node scripts/export-asset-catalog.mjs`
 > (اندازه فایل‌های روی دیسک را با کاتالوگ مقایسه می‌کند و خروجی
@@ -60,7 +61,7 @@
   `carpet` برای پارچه مبل، `wood` برای چوب، `carpetWhite` برای سرامیک،
   `metal` برای قاب دوش). بقیه متریال‌های فایل دست‌نخورده می‌مانند.
 - اگر جهت مدل برعکس بود، به‌جای چرخاندن در صحنه، `rotationOffsetY` را در
-  کاتالوگ ست کنید (مثل تخت دونفره: `90`).
+  کاتالوگ ست کنید (مثل تخت دونفره: `90`؛ تلویزیون مدرن: `180` از Task 008).
 - مدل رویه‌ای برای هر نوع مبلمان به‌عنوان **fallback هنگام بارگذاری GLB**
   نگه داشته شده است؛ حذفش نکنید.
 
@@ -74,10 +75,11 @@
 4. جهت و مقیاس را با اسکرین‌شات صحنه بررسی کنید؛ در صورت نیاز
    `rotationOffsetY` / `fitBy` / `displayScale` را تنظیم کنید.
 5. مجوز را در همان رکورد ثبت کنید؛ بدون مجوز روشن، دارایی وارد مخزن نشود.
+6. اگر دارایی از Library ارتقا می‌یابد، رکورد Library را حذف کنید تا تکرار نباشد.
 
 ---
 
-## 2. دارایی‌های وصل‌شده و رندرشونده (۱۴ GLB)
+## 2. دارایی‌های وصل‌شده و رندرشونده (۲۲ GLB)
 
 منبع همه: **Kenney Furniture Kit — مجوز CC0-1.0** (بخش ۵).
 ابعاد = ابعاد هدف در صحنه به متر (عرض × عمق × ارتفاع).
@@ -98,6 +100,11 @@
 | توالت فرنگی | `toilet` | toilet.glb | 21.5 KB (21984 B) | 232 | 0.7×0.7×0.85 | 5.4 KB |
 | روشویی | `sink` | bathroomSink.glb | 27.7 KB (28360 B) | 316 | 0.95×0.52×0.95 | 4.0 KB |
 | کابین دوش | `shower` | shower.glb | 63.5 KB (64984 B) | 810 | 1.0×1.0×2.0 | 5.5 KB |
+| تلویزیون مدرن | `tv-modern` | televisionModern.glb | 7.3 KB (7428 B) | 72 | 1.3×0.1×0.85 | — |
+| میز تلویزیون | `tv-stand` | cabinetTelevision.glb | 12.8 KB (13092 B) | 154 | 1.7×0.5×0.55 | — |
+| چراغ رومیزی | `table-lamp` | lampRoundTable.glb | 7.6 KB (7744 B) | 76 | 0.3×0.3×0.6 | — |
+| فرش ساده | `rug` | rugRectangle.glb | 3.1 KB (3212 B) | 28 | 2.4×1.7×0.03 | — |
+| میز عسلی | `side-table` | sideTable.glb | 10.3 KB (10520 B) | 118 | 0.55×0.45×0.77 | — |
 
 وضعیت بهینه‌سازی همه: بدون تکسچر (رنگ متریال تخت)، حداکثر ۸۱۰ مثلث،
 بارگذاری تنبل هنگام اولین استفاده. فشرده‌سازی Meshopt/Draco لازم نشده چون
@@ -113,7 +120,9 @@
 | فرش ایرانی | `rug` | نسخه ساده GLB در Library هست، اما نقش سنتی ایرانی فقط در مدل رویه‌ای است |
 | آینه قدی | `mirror` | نسخه GLB کیت آینه دیواری کوچک است (`mirror-wall` در Library)؛ آینه قدی پایه‌دار رویه‌ای ماند |
 
-## 4. کتابخانه آماده برای آینده (۱۱ GLB — در پوشه‌ها هست، هنوز آیتم کاتالوگ نیستند)
+## 4. کتابخانه آماده برای آینده (۴ GLB — در پوشه‌ها هست، هنوز آیتم کاتالوگ نیستند)
+
+> ۷ دارایی دیگر Library در Task 008 به آیتم‌های واقعی کاتالوگ ارتقا یافتند و در جدول بخش ۲ آمده‌اند: `tv-modern`, `tv-stand`, `table-lamp`, `rug`, `round-table`, `side-table`, `bathroom-cabinet`, `mirror-wall`.
 
 | آیتم فارسی | assetId | فایل منبع | حجم | مثلث | یادداشت اتصال |
 |---|---|---|---|---|---|
@@ -121,22 +130,15 @@
 | دسته کتاب | `books` | books.glb | 7.3 KB | 62 | دکور روی طبقه کتابخانه |
 | بالش بلند | `pillow` | pillowLong.glb | 6.0 KB | 50 | جزئی از مدل تخت است |
 | جالباسی ایستاده | `coat-rack` | coatRackStanding.glb | 16.4 KB | 190 | نیازمند FurnitureType جدید |
-| چراغ رومیزی گرد | `table-lamp` | lampRoundTable.glb | 7.6 KB | 76 | برای پاتختی آینده |
-| میز گرد | `round-table` | tableRound.glb | 7.7 KB | 80 | گونه جایگزین میز |
-| کابینت حمام | `bathroom-cabinet` | bathroomCabinet.glb | 7.6 KB | 64 | حمام دیواری آینده |
-| آینه دیواری حمام | `mirror-wall` | bathroomMirror.glb | 7.5 KB | 72 | مناسب حمام کوچک |
-| تلویزیون مدرن | `tv-modern` | televisionModern.glb | 7.3 KB | 72 | ترکیب آینده با کنسول |
-| فرش ساده مستطیل | `rug` | rugRectangle.glb | 3.1 KB | 28 | جایگزین ساده فرش |
-| میز کنار مبل | `side-table` | sideTable.glb | 10.3 KB | 118 | گونه جایگزین پاتختی/میز عسلی |
 
 ## 5. منابع و مجوزها
 
 | منبع | مجوز | URL | توضیح |
 |---|---|---|---|
-| Kenney — Furniture Kit (1.0) | **CC0-1.0** | https://kenney.nl/assets/furniture-kit | هر ۲۵ فایل این تسک-menu از این کیت است. متن مجوز در `public/models/kenney-furniture/LICENSE-CC0.txt` ضمیمه شده. ذکر منبع الزامی نیست؛ در هر رکورد کاتالوگ ثبت شده است. |
+| Kenney — Furniture Kit (1.0) | **CC0-1.0** | https://kenney.nl/assets/furniture-kit | هر ۲۶ فایل GLB این مخزن از این کیت است. متن مجوز در `public/models/kenney-furniture/LICENSE-CC0.txt` ضمیمه شده. ذکر منبع الزامی نیست؛ در هر رکورد کاتالوگ ثبت شده است. |
 | PillowFort Store (تبدیل GLB + بندانگشتی + هش SHA-256) | CC0-1.0 (محتوای کیت) | https://github.com/JerryTheFly/pillowfort-store | فایل‌های GLB این مخزن نسخه تبدیل‌شده همان کیت Kenney هستند (متر، کف‌نشین، مرکز footprint). هش هر فایل هنگام کپی با `kit.json` آن مخزن مقایسه و تأیید شد. سایت Kenney برای ربات‌ها 403 می‌دهد؛ به همین دلیل منبع دانلود مستقیم این مخزن بود و منشأ Kenney در هر رکورد مستند است. |
 | رومورا (مدل‌های رویه‌ای + بافت‌های Canvas) | داخلی | `src/components/Scene/FurnitureModel.tsx`, `src/lib/textures.ts` | ساخته‌شده با پرمیتیوهای Three.js؛ بدون تکسچر خارجی. |
-| بافت‌های پیش‌نمایش متریال | CC0 (تولید داخلی) | `scripts/generate-material-textures.py` | ۱۲ فایل JPEG ‏۲۵۶px در `public/textures/materials/`، هرکدام ۳ تا ۹ KB؛ با PIL از روی پالت کاتالوگ تولید شده‌اند. |
+| بافت‌های پیش‌نمایش متریال | CC0 (تولید داخلی) | `scripts/generate-material-textures.py` | ۱۸ فایل JPEG ‏۲۵۶px در `public/textures/materials/`، هرکدام ۳ تا ۹ KB؛ با PIL از روی پالت کاتالوگ تولید شده‌اند. |
 
 هیچ دارایی دارای کپی‌رایت یا بدون مجوز روشن وارد مخزن نشده است.
 گزینه بررسی‌شده ولی **واردنشده**: مدل‌های Quaternius (Ultimate House
@@ -191,9 +193,9 @@ Interiors،‏ CC0) از طریق Poly Pizza — کاندیدای مناسب ب�
 
 ```
 public/
-  models/kenney-furniture/      25 فایل GLB + LICENSE-CC0.txt (مجموع ~404 KB)
+  models/kenney-furniture/      26 فایل GLB + LICENSE-CC0.txt (مجموع ~417 KB)
   thumbnails/kenney-furniture/  25 بندانگشتی PNG متناظر
-  textures/materials/           12 پیش‌نمایش بافت JPG (هرکدام ۳–۹ KB)
+  textures/materials/           18 پیش‌نمایش بافت JPG (هرکدام ۳–۹ KB)
   catalog/roomora-assets.json   خروجی ماشین‌خوان کل کاتالوگ
 src/
   data/assetCatalog.ts          رکورد دارایی‌ها + مجوزها
@@ -203,5 +205,81 @@ scripts/
   generate-material-textures.py تولید بافت‌های پیش‌نمایش (قابل بازتولید)
 ```
 
-حجم کل دارایی‌های Task 004 روی دیسک: مدل‌ها ~۴۰۴ KB + بندانگشتی‌ها ~۱۱۷ KB +
-بافت‌ها ~۷۲ KB + JSON ‏۳۹ KB ≈ **۶۳۲ KB** (بدون فونت و کد).
+حجم کل دارایی‌های Task 004 روی دیسک: مدل‌ها ~۴۱۷ KB + بندانگشتی‌ها ~۱۲۱ KB +
+بافت‌ها ~۱۱۰ KB + JSON ‏۴۰ KB ≈ **۶۸۸ KB** (بدون فونت و کد).
+
+---
+
+## 10. افزوده‌های Task 008 — API کاتالوگ و استاندارد Placeholder
+
+### 10.1 دارایی‌های تازه (۸ مورد ارتقایافته از Library)
+
+| آیتم فارسی | شناسه | دسته | ابعاد واقعی هدف (متر) | مسیر فایل | نوع متریال/رنگ‌پذیری | توضیح |
+|---|---|---|---|---|---|---|
+| تلویزیون مدرن | `tv` | نشیمن | ۱٫۳×۰٫۱×۰٫۸۵ | `/models/kenney-furniture/tv-modern.glb` | بدنه ثابت تیره | جهت منبع ۱۸۰° اصلاح شد (`rotationOffsetY`) |
+| میز تلویزیون | `tvStand` | نشیمن | ۱٫۷×۰٫۵×۰٫۵۵ | `/models/kenney-furniture/tv-stand.glb` | `wood` رنگ‌پذیر | کنسول چوبی؛ حین بارگذاری مدل رویه‌ای هم‌ابعاد نمایش داده می‌شود |
+| چراغ رومیزی | `tableLamp` | دکور | ۰٫۳×۰٫۳×۰٫۶ | `/models/kenney-furniture/table-lamp.glb` | کلاهک درخشان (`lamp`) | هنگام نورپردازی گرم/شب می‌درخشد |
+| فرش ساده | `rugPlain` | دکور | ۲٫۴×۱٫۷×۰٫۰۳ | `/models/kenney-furniture/rug.glb` | `carpet` رنگ‌پذیر | جایگزین مینیمال فرش سنتی رویه‌ای |
+| میز گرد | `roundTable` | نشیمن | ۰٫۹×۰٫۹×۰٫۷۳ | `/models/kenney-furniture/round-table.glb` | `wood` رنگ‌پذیر | — |
+| میز عسلی | `sideTable` | نشیمن | ۰٫۵۵×۰٫۴۵×۰٫۷۷ | `/models/kenney-furniture/side-table.glb` | `wood` رنگ‌پذیر | — |
+| کابینت حمام | `bathroomCabinet` | حمام | ۰٫۷×۰٫۴×۰٫۷۸ | `/models/kenney-furniture/bathroom-cabinet.glb` | `wood` رنگ‌پذیر + پرداخت حمام | پرداخت اختصاصی در بخش تنظیمات حمام دارد |
+| آینه دیواری حمام | `mirrorWall` | حمام | ۰٫۶۵×۰٫۰۸×۰٫۹ | `/models/kenney-furniture/mirror-wall.glb` | قاب `wood` رنگ‌پذیر، شیشه شفاف | گزینه سبک‌تر کنار آینه قدی رویه‌ای |
+
+### 10.2 متریال‌های تازه
+
+- **کاغذدیواری (۴ طرح)** — `WALLPAPER_OPTIONS` در `src/data/materials.ts`:
+  داماسک کرم طلایی، داماسک سفالی، گلدار سبز مریم‌گلی، هندسی آبی خاکستری.
+  هر گزینه `wallMaterial` + `wallColor` را یکجا ست می‌کند؛ بافت پیش‌نمایش:
+  `public/textures/materials/wallpaper-*.jpg` و بافت رندر رویه‌ای در
+  `src/lib/textures.ts` (الگوهای `damask`, `wallpaperFloral`, `wallpaperGeo`).
+- **سنگ طبیعی** — دو کف‌پوش تازه در `FLOORING_OPTIONS` (تراورتن کرم، سنگ
+  خاکستری؛ جنس `stone`، الگوی بلوک‌های نامنظم) + «دیوارپوش سنگ طبیعی» در
+  جنس‌های دیوار. مرمر صیقلی (`marble`) همچنان جدا موجود است.
+- سرامیک، پارکت بلوطی، کاشی ساده و کاشی حمام مثل Task 004 برقرارند.
+
+### 10.3 استاندارد Placeholder (وقتی GLB مناسب نیست)
+
+در کاتالوگ، فیلدهای `placeholder: true` و `placeholderReasonFa` مشخص می‌کنند
+که آیتم فعلاً جایگزین موقت استاندارد است. مشخصات الزامی جایگزین:
+
+1. ابعاد واقعی هدف با تلرانس حداکثر ۵ سانتی‌متر در هر بُعد (`sizeMeters`)
+2. مبدأ روی کف و مرکز footprint؛ جهت پیش‌فرض رو به +Z
+3. متریال‌های نام‌دار و رنگ‌پذیر از مسیر `tintMaterials`
+4. بودجه حداکثر ۵۰۰۰ مثلث (مدل‌های رویه‌ای فعلی بسیار کمترند)
+5. دلیل Placeholder و معیار جایگزینی با GLB نهایی در `placeholderReasonFa`
+
+آیتم‌های فعلی Placeholder: کنسول تلویزیون ترکیبی، کمد لباس، پاتختی،
+فرش ایرانی نقش‌دار، آینه قدی — هر پنج مدل رویه‌ای با ابعاد واقعی‌اند.
+
+دو سطح نمایش Placeholder در موتور:
+- **سطح تعاملی (پیش‌فرض):** همان مدل رویه‌ای دقیق ابعادی در صحنه.
+- **سطح خطا:** اگر فایل GLB خراب/در دسترس نباشد، `PlaceholderModel`
+  (پروکسی نیمه‌شفاف با خطوط لبه دقیقاً به ابعاد کاتالوگ) از طریق
+  `GltfErrorBoundary` در `FurnitureModel.tsx` نمایش داده می‌شود تا
+  چیدمان و برخوردها درست بمانند و خطا پنهان نشود.
+
+### 10.4 مرجع API کاتالوگ (برای UI و موتور سه‌بعدی)
+
+```ts
+// داده
+import { ASSET_CATALOG, ASSET_LIBRARY, getAssetEntry } from './data/assetCatalog';
+import {
+  WALL_MATERIAL_OPTIONS, WALLPAPER_OPTIONS, FLOORING_OPTIONS,
+  CURTAIN_OPTIONS, LIGHTING_MATERIAL_OPTIONS,
+  BATHROOM_FLOOR_TILES, BATHROOM_WALL_TILES, BATHROOM_FIXTURE_FINISHES,
+} from './data/materials';
+import { CATALOG, getCatalogItem, CATEGORIES } from './data/catalog'; // نمای UI
+
+const entry = getAssetEntry('sofa');        // AssetCatalogEntry (با مجوز، حجم، مسیر)
+const item  = getCatalogItem('sofa');       // CatalogItem سبک UI (+assetPath/thumbnailPath)
+```
+
+- **JSON:** `GET /catalog/roomora-assets.json` — اسکیمای نسخه‌دار
+  (`schemaVersion: 1`) شامل `materials`، `assets` (۲۷ رکورد) و `library` (۴ رکورد).
+  تغییر اسکیما = bump نسخه؛ فیلدهای تازه باید اختیاری (backward compatible) باشند.
+- **واحدها:** متر؛ `sizeMeters = [عرض x، عمق z، ارتفاع y]`؛ چرخش آیتم ۰ یعنی رو به +Z.
+- **نام‌گذاری:** شناسه‌ها kebab-case انگلیسی؛ نام نمایشی همیشه فارسی؛
+  مسیرها همیشه با `/models/...` و `/thumbnails/...` شروع می‌شوند.
+- **چک‌لیست ورود دارایی تازه:** مجوز روشن و ثبت‌شده → کپی فایل و بندانگشتی →
+  رکورد کاتالوگ با حجم/مثلث واقعی → اجرای `export-asset-catalog.mjs` →
+  اسکرین‌شات صحنه برای جهت/مقیاس → به‌روزرسانی همین سند.

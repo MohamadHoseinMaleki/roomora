@@ -1,6 +1,14 @@
 export type LightingPresetId = 'day' | 'bright' | 'evening' | 'night';
-export type WallMaterialId = 'plain' | 'brick' | 'panel' | 'tile';
-export type FloorMaterialId = 'wood' | 'parquet' | 'tile' | 'carpet' | 'marble';
+export type WallMaterialId =
+  | 'plain'
+  | 'brick'
+  | 'panel'
+  | 'tile'
+  | 'wallpaperDamask'
+  | 'wallpaperFloral'
+  | 'wallpaperGeo'
+  | 'stone';
+export type FloorMaterialId = 'wood' | 'parquet' | 'tile' | 'carpet' | 'marble' | 'stone';
 
 export type FurnitureType =
   | 'sofa'
@@ -21,7 +29,16 @@ export type FurnitureType =
   | 'bathtub'
   | 'sink'
   | 'mirror'
-  | 'shower';
+  | 'shower'
+  // Task 008: دارایی‌های تازه کاتالوگ
+  | 'tv'
+  | 'tvStand'
+  | 'tableLamp'
+  | 'rugPlain'
+  | 'roundTable'
+  | 'sideTable'
+  | 'bathroomCabinet'
+  | 'mirrorWall';
 
 /** [width (x), depth (z), height (y)] به متر */
 export type SizeTuple = [number, number, number];
