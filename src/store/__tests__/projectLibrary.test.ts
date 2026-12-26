@@ -465,3 +465,91 @@ describe('post-review hardening', () => {
     expect(readV2Envelope().projects[0].name).toBe('ذخیره دوم');
   });
 });
+
+// Second-review fix: a READ failure must never be treated as "key absent".
+// If LIBRARY_KEY cannot be read, saves abort without overwriting anything.
+describe('read-error hardening (read failure ≠ absent)', () => {
+  function flakyReadAdapter() {
+    const map = new Map<string, string>();
+    let failPrimaryReads = false;
+    const adapter: LibraryStorageAdapter = {
+      persistent: false,
+      get: (k) => {
+        if (failPrimaryReads && k === LIBRARY_KEY) throw new Error('read blocked (simulated)');
+        return map.get(k) ?? null;
+      },
+      set: (k, v) => {
+        map.set(k, v);
+      },
+      remove: (k) => {
+        map.delete(k);
+      },
+      keys: () => [...map.keys()],
+    };
+    return {
+      adapter,
+      map,
+      setFailPrimaryReads: (v: boolean) => {
+        failPrimaryReads = v;
+      },
+    };
+  }
+
+  it('aborts the save without overwriting when the primary key cannot be read', () => {
+    const flaky = flakyReadAdapter();
+    setLibraryStorageAdapter(flaky.adapter);
+
+    const good = makeProject({ id: 'rk', name: 'قبل از خطا' });
+    const goodRaw = JSON.stringify({ version: 2, savedAt: 1, activeProjectId: 'rk', projects: [good] });
+    flaky.map.set(LIBRARY_KEY, goodRaw);
+
+    const active = loadActiveProject();
+    expect(active.name).toBe('قبل از خطا');
+
+    // Reads start failing: the save must stop — no blind overwrite, no backup.
+    flaky.setFailPrimaryReads(true);
+    expect(saveActiveProject({ ...active, name: 'نباید ذخیره شود' })).toBe(false);
+    expect(flaky.map.get(LIBRARY_KEY)).toBe(goodRaw);
+    expect(flaky.map.has(LIBRARY_BACKUP_KEY)).toBe(false);
+    expect(getStorageStatus().lastError).toBeTruthy();
+
+    // Once reads work again, saving proceeds (and now snapshots the backup).
+    flaky.setFailPrimaryReads(false);
+    expect(saveActiveProject({ ...active, name: 'پس از رفع خطا' })).toBe(true);
+    expect(JSON.parse(flaky.map.get(LIBRARY_KEY) as string).projects[0].name).toBe('پس از رفع خطا');
+    expect(flaky.map.get(LIBRARY_BACKUP_KEY)).toBe(goodRaw);
+  });
+
+  it('boots from backup in memory when the primary is unreadable, without writing over it', () => {
+    const flaky = flakyReadAdapter();
+    setLibraryStorageAdapter(flaky.adapter);
+
+    const backupProject = makeProject({ id: 'bak3', name: 'پشتیبان خوانا' });
+    const backupRaw = JSON.stringify({
+      version: 2,
+      savedAt: 1,
+      activeProjectId: 'bak3',
+      projects: [backupProject],
+    });
+    flaky.map.set(LIBRARY_BACKUP_KEY, backupRaw);
+    const unreadablePrimary = JSON.stringify({
+      version: 2,
+      savedAt: 1,
+      activeProjectId: 'ghost',
+      projects: [makeProject({ id: 'ghost', name: 'ناخوانا' })],
+    });
+    flaky.map.set(LIBRARY_KEY, unreadablePrimary);
+    flaky.setFailPrimaryReads(true);
+
+    // Fallback is in-memory only: backup state loads, nothing is written.
+    const active = loadActiveProject();
+    expect(active.name).toBe('پشتیبان خوانا');
+    expect(flaky.map.get(LIBRARY_KEY)).toBe(unreadablePrimary);
+    expect(getProjectStorageAdapter().read()).toBeNull(); // no migration write happened
+
+    // Saves stay blocked while reads fail; primary and backup remain intact.
+    expect(saveActiveProject({ ...active, name: 'تلاش ذخیره' })).toBe(false);
+    expect(flaky.map.get(LIBRARY_KEY)).toBe(unreadablePrimary);
+    expect(flaky.map.get(LIBRARY_BACKUP_KEY)).toBe(backupRaw);
+  });
+});

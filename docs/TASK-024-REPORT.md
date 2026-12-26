@@ -133,3 +133,35 @@ Gates after fix: typecheck ✅ · tests **75/75** (71 + 4 regression) ✅ ·
 lint 0 errors/1 accepted warning ✅ · build ✅.
 
 ⏸ **STOP again** — awaiting final PM approval before Commit B. No merge.
+
+---
+
+## Second-review fix (independent commit, same branch)
+
+Independent review of `1e961ea` found one remaining flaw, fixed here:
+
+- **Read failure ≠ absent key.** `safeGet` previously returned `null` both
+  for a genuinely missing key and for a thrown read error, so a failing
+  `LIBRARY_KEY` read let `writeLibrary` skip the backup step and overwrite
+  blind. Replaced with `readKey()` returning a discriminated
+  `{ok:true, value} | {ok:false}`: `writeLibrary` now **aborts the save**
+  when the primary cannot be read (primary + backup untouched, status
+  error reported); loading with an unreadable primary falls back **in
+  memory only** (backup → v1 snapshot → default; never a migration write
+  over unreadable data); the migration-verification and backup re-reads
+  use the same discriminated result.
+- **Regression tests (+2):** toggling primary-read failures mid-session →
+  save returns `false`, primary raw byte-identical, no backup created,
+  then saving succeeds again once reads recover (backup snapshot taken);
+  boot with unreadable primary → backup state loaded in memory, zero
+  writes (v1 untouched, primary/backup byte-identical), saves blocked.
+- **Screenshot 06 aligned with reality:** the recovery-from-backup browser
+  scenario referenced above now has its image committed as
+  `docs/task-024-assets/06-recovery-from-backup.png` (header shows
+  «پس از بازیابی از پشتیبان»; backup preserved byte-identical, corrupt
+  payload quarantined, 0 page errors).
+
+Gates after this fix: typecheck ✅ · tests **77/77** (75 + 2 regression) ✅
+· lint 0 errors/1 accepted warning ✅ · build ✅.
+
+⏸ **STOP** — awaiting final PM approval before Commit B. No merge.

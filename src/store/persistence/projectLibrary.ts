@@ -33,6 +33,10 @@ import {
 //    re-read intact, the overwrite is ABORTED and the primary bytes stay.
 //    An invalid previous payload never replaces the backup slot either
 //    (recovery overwrites proceed while the healthy backup is preserved).
+//  - A READ error is never treated as "key absent": if LIBRARY_KEY cannot be
+//    read, `writeLibrary` aborts (no blind overwrite without backup) and
+//    loading falls back in memory only (never a migration write over
+//    unreadable data). See `readKey`.
 //  - Corrupt v2 payloads are QUARANTINED to `roomora-projects-v2.corrupt-<ts>`
 //    (never silently overwritten) and loading falls back:
 //    v2 → v2 backup → v1 migration source → default project.
@@ -210,13 +214,22 @@ function entriesToState(entries: unknown[], activeProjectId: unknown): ProjectLi
 
 // --- low-level read/write helpers ----------------------------------------------
 
-function safeGet(key: string): string | null {
+type KeyRead = { ok: true; value: string | null } | { ok: false };
+
+/**
+ * Read a key, distinguishing "absent" (ok + null) from "read failed"
+ * (ok:false). Callers MUST NOT treat a read failure as absence: blindly
+ * overwriting a primary whose current bytes could not be read would skip
+ * the backup step and destroy the last good state. Failures are reported
+ * through StorageStatus here.
+ */
+function readKey(key: string): KeyRead {
   try {
-    return libraryAdapter.get(key);
+    return { ok: true, value: libraryAdapter.get(key) };
   } catch (cause) {
     reportError(cause, 'library-read');
     reportStorageStatus({ lastError: 'خواندن داده پروژه‌ها ممکن نشد.' });
-    return null;
+    return { ok: false };
   }
 }
 
@@ -256,7 +269,14 @@ function writeLibrary(state: ProjectLibraryState): boolean {
     return false;
   }
   try {
-    const previous = safeGet(LIBRARY_KEY);
+    const previousRead = readKey(LIBRARY_KEY);
+    if (!previousRead.ok) {
+      // Primary bytes are unreadable: never overwrite blind (the backup
+      // step depends on knowing what is currently stored). Abort the save;
+      // the status error was already reported by readKey.
+      return false;
+    }
+    const previous = previousRead.value;
     if (previous !== null && isTrustworthyLibraryPayload(previous)) {
       try {
         libraryAdapter.set(LIBRARY_BACKUP_KEY, previous);
@@ -267,7 +287,8 @@ function writeLibrary(state: ProjectLibraryState): boolean {
         });
         return false;
       }
-      if (safeGet(LIBRARY_BACKUP_KEY) !== previous) {
+      const backupCheck = readKey(LIBRARY_BACKUP_KEY);
+      if (!backupCheck.ok || backupCheck.value !== previous) {
         reportError(
           new RoomoraError('storage-backup-verify', 'نسخه پشتیبان پس از نوشتن سالم نیست.'),
           'library-backup-write',
@@ -361,7 +382,8 @@ function migrateFromV1(): ProjectLibraryState | null {
   const written = writeLibrary(state);
   let verified = false;
   if (written) {
-    const raw = safeGet(LIBRARY_KEY);
+    const check = readKey(LIBRARY_KEY);
+    const raw = check.ok ? check.value : null;
     if (raw !== null) {
       try {
         const { entries } = unwrapLibrary(raw);
@@ -395,8 +417,9 @@ function tryParseState(raw: string): ProjectLibraryState | null {
 }
 
 function loadFromBackup(): ProjectLibraryState | null {
-  const raw = safeGet(LIBRARY_BACKUP_KEY);
-  if (!raw) return null;
+  const read = readKey(LIBRARY_BACKUP_KEY);
+  if (!read.ok || read.value === null) return null;
+  const raw = read.value;
   try {
     return tryParseState(raw);
   } catch (cause) {
@@ -418,7 +441,18 @@ export function loadLibrary(): ProjectLibraryState {
     return { projects: [fresh], activeProjectId: fresh.id };
   };
 
-  const raw = safeGet(LIBRARY_KEY);
+  const primaryRead = readKey(LIBRARY_KEY);
+  if (!primaryRead.ok) {
+    // Primary unreadable (≠ absent): in-memory fallbacks ONLY — never a
+    // migration/recovery write over data we could not read. Subsequent
+    // saves re-check via readKey and abort while reads keep failing.
+    const backup = loadFromBackup();
+    if (backup) return finishLoad(backup);
+    const v1 = readV1Project();
+    if (v1) return finishLoad({ projects: [v1], activeProjectId: v1.id });
+    return finishLoad(defaultState());
+  }
+  const raw = primaryRead.value;
   if (raw !== null) {
     try {
       const state = tryParseState(raw);
