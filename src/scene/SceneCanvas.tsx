@@ -76,6 +76,9 @@ function FurnitureInstance({ item }: { item: FurnitureItem }) {
   const dims = useRoomoraStore((s) => s.project.dimensions);
   // Callback-ref state so TransformControls can attach to the live group node.
   const [groupNode, setGroupNode] = useState<THREE.Group | null>(null);
+  // drei TransformControls instance — intentionally untyped: we only read
+  // `.axis` (hovered handle) to let the gizmo win over body-dragging.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const controlsRef = useRef<any>(null);
   const dragRef = useRef({ active: false, offX: 0, offZ: 0, planeY: 0 });
 

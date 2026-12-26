@@ -1,23 +1,18 @@
 import { create } from 'zustand';
 import type {
   BathroomConfig,
-  CurtainConfig,
-  FloorConfig,
   FurnitureItem,
-  FurnitureType,
-  LightingPresetId,
   RoomDimensions,
-  RoomKind,
   RoomoraProject,
-  WallConfig,
 } from './types';
 import { FURNITURE } from '@/data/furniture';
-import { makePresetItems, ROOM_PRESETS, type RoomPreset } from '@/data/presets';
+import { makePresetItems, ROOM_PRESETS } from '@/data/presets';
+import type { RoomoraStore, TransformMode } from '@/shared/contracts';
+
+export type { TransformMode };
 import { clamp, uid } from '@/lib/utils';
 
 const STORAGE_KEY = 'roomora-project-v1';
-
-export type TransformMode = 'translate' | 'rotate' | 'scale';
 
 export const DIM_LIMITS = {
   width: [2.5, 9] as const,
@@ -87,36 +82,7 @@ function clampItemInside(item: FurnitureItem, dims: RoomDimensions): FurnitureIt
   };
 }
 
-interface RoomoraState {
-  project: RoomoraProject;
-  selectedId: string | null;
-  transformMode: TransformMode;
-  dragging: boolean;
-
-  select: (id: string | null) => void;
-  setTransformMode: (mode: TransformMode) => void;
-  setDragging: (v: boolean) => void;
-
-  setName: (name: string) => void;
-  setKind: (kind: RoomKind) => void;
-  setDimensions: (patch: Partial<RoomDimensions>) => void;
-  setWall: (patch: Partial<WallConfig>) => void;
-  setFloor: (patch: Partial<FloorConfig>) => void;
-  setCurtain: (patch: Partial<CurtainConfig>) => void;
-  setBathroom: (patch: Partial<BathroomConfig>) => void;
-  setLighting: (id: LightingPresetId) => void;
-
-  addFurniture: (type: FurnitureType) => void;
-  updateItem: (id: string, patch: Partial<FurnitureItem>) => void;
-  removeItem: (id: string) => void;
-  duplicateItem: (id: string) => void;
-
-  applyPreset: (preset: RoomPreset) => void;
-  loadProject: (project: RoomoraProject) => void;
-  resetProject: () => void;
-}
-
-export const useRoomoraStore = create<RoomoraState>((set, get) => {
+export const useRoomoraStore = create<RoomoraStore>((set, get) => {
   const touch = (project: RoomoraProject): RoomoraProject => ({
     ...project,
     updatedAt: Date.now(),

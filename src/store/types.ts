@@ -124,3 +124,21 @@ export interface RoomoraProject {
   lighting: LightingPresetId;
   furniture: FurnitureItem[];
 }
+
+// ---------------------------------------------------------------------------
+// Canonical aliases (Task 001 shared contracts — see src/shared/contracts.ts)
+// Existing `*Config` names remain valid; new code should prefer these names.
+// ---------------------------------------------------------------------------
+
+/** Canonical name for a wall configuration. Alias of WallConfig. */
+export type Wall = WallConfig;
+/** Canonical name for a floor configuration. Alias of FloorConfig. */
+export type Floor = FloorConfig;
+/** Canonical name for a curtain configuration. Alias of CurtainConfig. */
+export type Curtain = CurtainConfig;
+/** Canonical name for the bathroom configuration. Alias of BathroomConfig. */
+export type Bathroom = BathroomConfig;
+/** Canonical name for a full design. Alias of RoomoraProject. */
+export type DesignProject = RoomoraProject;
+/** Canonical name for a lighting preset definition. Alias of LightingPreset. */
+export type Lighting = LightingPreset;

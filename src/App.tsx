@@ -1,21 +1,9 @@
-import { Header } from '@/components/Header';
-import { ControlPanel } from '@/components/ControlPanel';
-import { SceneCanvas } from '@/scene/SceneCanvas';
+import EditorPage from '@/pages/EditorPage';
 
+/**
+ * App — root component. The shell layout lives in EditorPage
+ * (see docs/ARCHITECTURE.md). Keep this file free of feature logic.
+ */
 export default function App() {
-  return (
-    <div className="flex h-full flex-col bg-ink-900 text-slate-100">
-      <Header />
-      <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        {/* Control panel — in RTL this sits on the right on desktop */}
-        <aside className="order-2 min-h-0 flex-1 border-t border-white/5 lg:order-1 lg:w-[350px] lg:flex-none lg:border-l lg:border-t-0">
-          <ControlPanel />
-        </aside>
-        {/* 3D viewport */}
-        <main className="order-1 h-[46vh] min-h-[320px] shrink-0 lg:order-2 lg:h-auto lg:min-h-0 lg:flex-1">
-          <SceneCanvas />
-        </main>
-      </div>
-    </div>
-  );
+  return <EditorPage />;
 }

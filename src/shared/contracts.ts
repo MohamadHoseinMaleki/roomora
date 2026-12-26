@@ -1,0 +1,183 @@
+// ---------------------------------------------------------------------------
+// Roomora — Shared Contracts (canonical, Task 001)
+// ---------------------------------------------------------------------------
+// Single source of truth for cross-agent TypeScript contracts.
+//
+// Rules:
+//  - New code imports contracts from `@/shared/contracts`.
+//  - `@/store/types` remains the implementation-origin module for the base
+//    shapes (WallConfig, FloorConfig, ...); this file adds the canonical
+//    names required by the shared architecture (Wall, Floor, DesignProject,
+//    Room, Material, RoomPreset, ...) as aliases so nothing breaks.
+//  - Changing any shape here is a BREAKING shared change: coordinate via
+//    docs/SHARED-CONTRACTS.md and bump the project schema notes there.
+//
+// Coordinate system (all agents MUST follow):
+//  - Units: meters everywhere (never cm/mm in state or scene code).
+//  - Origin: room centre, at floor level (y = 0 is the floor surface).
+//  - X: room width  (left/right when facing the back wall)
+//  - Y: vertical height (up)
+//  - Z: room depth  (back wall is at negative Z, camera/front at positive Z)
+//  - rotationY: radians around Y. Furniture "front" faces +Z at rotation 0.
+// ---------------------------------------------------------------------------
+
+import type {
+  Bathroom,
+  Curtain,
+  CurtainMaterial,
+  DesignProject,
+  Floor,
+  FloorMaterial,
+  FurnitureItem,
+  FurnitureType,
+  Lighting,
+  LightingPreset,
+  LightingPresetId,
+  RoomDimensions,
+  RoomKind,
+  Vec3,
+  Wall,
+  WallMaterial,
+} from '@/store/types';
+
+export type {
+  Bathroom,
+  Curtain,
+  CurtainMaterial,
+  DesignProject,
+  Floor,
+  FloorMaterial,
+  FurnitureItem,
+  FurnitureType,
+  Lighting,
+  LightingPreset,
+  LightingPresetId,
+  RoomDimensions,
+  RoomKind,
+  Vec3,
+  Wall,
+  WallMaterial,
+};
+
+/** All lengths in metres. Room centre is the origin. See header note. */
+export const COORDINATE_SYSTEM = {
+  unit: 'meter',
+  origin: 'room-center-floor',
+  x: 'width',
+  y: 'height',
+  z: 'depth',
+  backWallZ: 'negative',
+} as const;
+
+// ---------------------------------------------------------------------------
+// Room — the room-configuration slice of a DesignProject
+// ---------------------------------------------------------------------------
+
+/**
+ * Everything that describes the room itself (without project identity,
+ * timestamps, or furniture). `DesignProject` = identity + `Room` + furniture.
+ */
+export interface Room {
+  kind: RoomKind;
+  dimensions: RoomDimensions;
+  wall: Wall;
+  floor: Floor;
+  curtain: Curtain;
+  bathroom: Bathroom;
+  lighting: LightingPresetId;
+}
+
+// ---------------------------------------------------------------------------
+// Material — generic material option (walls, floors, curtains, bathroom)
+// ---------------------------------------------------------------------------
+
+export type MaterialId = WallMaterial | FloorMaterial | CurtainMaterial;
+
+/**
+ * A selectable material option in the UI catalogues.
+ * Concrete catalogues live in `src/data/materials.ts` and must satisfy this.
+ */
+export interface Material<TId extends string = MaterialId> {
+  id: TId;
+  /** Persian display label */
+  label: string;
+  roughness: number;
+  metalness: number;
+  /** default tint (hex) applied when this material is picked */
+  defaultColor: string;
+}
+
+// ---------------------------------------------------------------------------
+// RoomPreset — a named starting layout (Iranian-style presets)
+// ---------------------------------------------------------------------------
+
+export interface PresetFurniture {
+  type: FurnitureType;
+  position: Vec3;
+  /** radians around Y; optional, defaults to 0 */
+  rotationY?: number;
+}
+
+export interface RoomPreset {
+  id: string;
+  /** Persian display label */
+  label: string;
+  description: string;
+  kind: RoomKind;
+  width: number;
+  depth: number;
+  height: number;
+  lighting: LightingPresetId;
+  furniture: PresetFurniture[];
+}
+
+// ---------------------------------------------------------------------------
+// Shared Zustand store interface
+// ---------------------------------------------------------------------------
+
+export type TransformMode = 'translate' | 'rotate' | 'scale';
+
+/**
+ * The one shared store (`useRoomoraStore`). UI panels and the 3D scene
+ * communicate ONLY through this interface — never through component props
+ * drilling for project state, and never through direct scene mutation.
+ *
+ * Conventions:
+ *  - Every project mutation goes through an action here and refreshes
+ *    `project.updatedAt` (handled inside the store implementation).
+ *  - Partial updates use `Partial<...>` patches (shallow merge).
+ *  - Positions are clamped inside the room by the store, so scene code
+ *    may send raw gizmo output without re-validating bounds.
+ */
+export interface RoomoraStore {
+  project: DesignProject;
+  selectedId: string | null;
+  transformMode: TransformMode;
+  dragging: boolean;
+
+  // selection / interaction
+  select: (id: string | null) => void;
+  setTransformMode: (mode: TransformMode) => void;
+  setDragging: (v: boolean) => void;
+
+  // project + room configuration
+  setName: (name: string) => void;
+  setKind: (kind: RoomKind) => void;
+  setDimensions: (patch: Partial<RoomDimensions>) => void;
+  setWall: (patch: Partial<Wall>) => void;
+  setFloor: (patch: Partial<Floor>) => void;
+  setCurtain: (patch: Partial<Curtain>) => void;
+  setBathroom: (patch: Partial<Bathroom>) => void;
+  setLighting: (id: LightingPresetId) => void;
+
+  // furniture
+  addFurniture: (type: FurnitureType) => void;
+  updateItem: (id: string, patch: Partial<FurnitureItem>) => void;
+  removeItem: (id: string) => void;
+  duplicateItem: (id: string) => void;
+
+  // whole-project operations
+  applyPreset: (preset: RoomPreset) => void;
+  loadProject: (project: DesignProject) => void;
+  resetProject: () => void;
+}

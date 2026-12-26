@@ -52,19 +52,31 @@ src/
 
 **مدل داده پروژه** (`RoomoraProject` در `src/store/types.ts`) بین همه ایجنت‌ها قرارداد مشترک است؛ تغییر آن نیازمند هماهنگی است.
 
+## مستندات پروژه (هماهنگی ایجنت‌ها)
+
+| سند | محتوا |
+|---|---|
+| [`docs/PRD.md`](docs/PRD.md) | نیازمندی محصول و اسکوپ MVP |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | معماری، لایه‌ها، قرارداد مختصات |
+| [`docs/SHARED-CONTRACTS.md`](docs/SHARED-CONTRACTS.md) | قراردادهای مشترک تایپ‌اسکریپت و اکشن‌های استور |
+| [`docs/AGENT-CONTRACTS.md`](docs/AGENT-CONTRACTS.md) | مالکیت فایل‌ها و قوانین برنچ/PR |
+| [`docs/INTEGRATION.md`](docs/INTEGRATION.md) | نحوه اتصال پنل‌ها، صحنه و ذخیره‌سازی |
+| [`docs/TASKS.md`](docs/TASKS.md) | فهرست وظایف و وابستگی‌ها |
+| [`docs/AGENT-REPORT.md`](docs/AGENT-REPORT.md) | گزارش مدیریتی Agent 01 (MHM) + نقشه وابستگی |
+
 ## وضعیت GitHub (⚠️ اقدام لازم — بلوکر هماهنگی)
 
 این محیط اجرا به مخزن GitHub مشترک متصل نبوده و هیچ remoteای در دسترس نیست؛ بنابراین push و بازکردن PR از اینجا ممکن نبود. کد روی برنچ محلی زیر کامیت شده است:
 
 ```
-feature/roomora-agent/task-1-mvp
+feature/mhm/task-001-foundation
 ```
 
 برای انتشار، صاحب مخزن remote را اضافه کند:
 
 ```bash
 git remote add origin <git@github.com:ORG/roomora.git>
-git push -u origin feature/roomora-agent/task-1-mvp
+git push -u origin feature/mhm/task-001-foundation
 ```
 
 سپس طبق قوانین پروژه روی `main` مستقیم کامیت نشود و برای این برنچ PR باز شود.
@@ -80,4 +92,4 @@ git push -u origin feature/roomora-agent/task-1-mvp
 
 ## English summary
 
-Roomora is a Persian-first, RTL, web-based 3D interior design studio (React + TS + Vite + Three.js + react-three-fiber/drei + zustand + Tailwind). It ships Iranian room presets, dimensions/material/curtain editing, a 20-item furniture catalog with drag + gizmo editing, lighting presets, a bathroom zone, autosave to localStorage, JSON import/export, and PNG export. Furniture is procedurally modelled (no external assets); the `FurnitureModel` interface is the integration point for future GLB assets. Local branch: `feature/roomora-agent/task-1-mvp` (push pending remote configuration — see above).
+Roomora is a Persian-first, RTL, web-based 3D interior design studio (React + TS + Vite + Three.js + react-three-fiber/drei + zustand + Tailwind). It ships Iranian room presets, dimensions/material/curtain editing, a 20-item furniture catalog with drag + gizmo editing, lighting presets, a bathroom zone, autosave to localStorage, JSON import/export, and PNG export. Furniture is procedurally modelled (no external assets); the `FurnitureModel` interface is the integration point for future GLB assets. Local branch: `feature/mhm/task-001-foundation` (push pending remote configuration — see above).

@@ -1,11 +1,12 @@
 import type {
   FurnitureItem,
-  FurnitureType,
   LightingPreset,
   LightingPresetId,
-  RoomKind,
   Vec3,
 } from '@/store/types';
+import type { PresetFurniture, RoomPreset } from '@/shared/contracts';
+
+export type { PresetFurniture, RoomPreset };
 
 // ---------------------------------------------------------------------------
 // Lighting presets
@@ -81,24 +82,6 @@ export function lightingPreset(id: LightingPresetId): LightingPreset {
 // ---------------------------------------------------------------------------
 // Room layout presets (Iranian-style)
 // ---------------------------------------------------------------------------
-
-export interface PresetFurniture {
-  type: FurnitureType;
-  position: Vec3;
-  rotationY?: number;
-}
-
-export interface RoomPreset {
-  id: string;
-  label: string;
-  description: string;
-  kind: RoomKind;
-  width: number;
-  depth: number;
-  height: number;
-  lighting: LightingPresetId;
-  furniture: PresetFurniture[];
-}
 
 const D = Math.PI / 180;
 
