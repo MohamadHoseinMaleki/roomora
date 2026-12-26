@@ -117,9 +117,21 @@ docs/                      PRD · ARCHITECTURE · SHARED-CONTRACTS ·
 - Numeric readouts use Persian digits (`lib/utils.faNum/faDigits`) and
   Jalali dates (`Intl.DateTimeFormat('fa-IR')`).
 
-## 7. Quality gates
+## 7. Asset catalog & integration (Task 009)
+
+UI catalog and 3D engine both consume `AssetCatalogEntry`
+(`src/shared/contracts.ts`); concrete data is adapted in
+`src/data/assetCatalogAdapter.ts` (`ASSET_CATALOG`). GLB assets register
+as `model:{kind:'gltf', url, license}` overrides — see
+`src/assets/README.md` and the multi-stack port plan in
+**docs/INTEGRATION-PLAN.md** (four parallel stacks, inconsistency
+register R1–R15, phased port order). Design tokens:
+`src/design-system/tokens.ts` → docs/DESIGN-SYSTEM.md.
+
+## 8. Quality gates
 
 - `npm run typecheck` — `tsc --noEmit`, strict + noUnusedLocals/Parameters.
 - `npm run lint` — ESLint 9 flat config (`eslint.config.js`) + tsc.
 - `npm run build` — tsc + Vite production build.
+- `npm test` — Vitest unit suite (`src/store/__tests__/`): validation, persistence, store contract.
 - Runtime smoke-check in a real browser before claiming a feature done.

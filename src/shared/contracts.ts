@@ -132,6 +132,46 @@ export interface RoomPreset {
 }
 
 // ---------------------------------------------------------------------------
+// Asset catalog contract (Task 009 — UI catalog ↔ 3D engine seam)
+// ---------------------------------------------------------------------------
+// Both the furniture UI (catalog grid) and the 3D engine (FurnitureModel)
+// consume AssetCatalogEntry. The concrete catalogue lives in
+// src/data/furniture.ts and is adapted by src/data/assetCatalogAdapter.ts
+// (ASSET_CATALOG). Future GLB assets (e.g. the Kenney CC0 set harvested
+// from the assets agents' branches) register here with kind:'gltf' + url —
+// no UI or store changes needed. See docs/INTEGRATION-PLAN.md §5.
+//
+// Axis caution for adapters: our catalogue `FurnitureDef.size` is
+// [width(X), height(Y), depth(Z)] metres. Other agents' SizeTuple orders
+// differ ([width, depth, height] in agent-1's stack) — adapters MUST map
+// by axis name, never copy tuple order blindly.
+// ---------------------------------------------------------------------------
+
+export type AssetCategory = 'seating' | 'tables' | 'storage' | 'sleep' | 'decor' | 'bath';
+
+export interface AssetModelSource {
+  kind: 'procedural' | 'gltf';
+  /** required for kind:'gltf' — path served from public/ (e.g. '/models/sofa.glb') */
+  url?: string;
+  /** e.g. licence/author note for redistributed assets ('CC0 — Kenney') */
+  license?: string;
+}
+
+export interface AssetCatalogEntry {
+  id: FurnitureType;
+  /** Persian display label */
+  label: string;
+  category: AssetCategory;
+  /** footprint+height in metres: X=width, Y=height, Z=depth */
+  footprint: { width: number; height: number; depth: number };
+  defaultColor: string;
+  /** y of the model origin above the floor (0 = sits on floor) */
+  baseY: number;
+  bathroomOnly?: boolean;
+  model: AssetModelSource;
+}
+
+// ---------------------------------------------------------------------------
 // Shared Zustand store interface
 // ---------------------------------------------------------------------------
 

@@ -3,6 +3,27 @@
 > Maintained by **Agent 01 — MHM**. Last updated: Task 001 (branch
 > `feature/mhm/task-001-foundation`). Previous prototype commit: `517f6e1`.
 
+## Task 009 update — Core integration preparation & architecture hardening
+
+Branch: `feature/mhm/task-009-integration-prep` (from `main`). **No merges
+into main; no other agent's code modified** (reviewed read-only via git).
+
+Key findings (full detail: docs/INTEGRATION-PLAN.md):
+- All remote branches inspected: the repo now holds **four parallel
+  stacks with no common ancestor** (A main/MHM, B agent-1+yousef,
+  C moh UI, D mostafa engine) — integration must be a phased
+  port-behind-contracts, not branch merges (register R1–R15).
+- Delivered code: Vitest suite (15 tests: validation, persistence
+  envelope+legacy, store contract incl. clamping invariants),
+  `AssetCatalogEntry` contract + `ASSET_CATALOG` adapter,
+  Design System tokens (`src/design-system/tokens.ts` + CSS vars +
+  docs/DESIGN-SYSTEM.md), asset folder convention (`src/assets/README.md`).
+- Checks: `npm test` ✅ 15/15 · typecheck ✅ · lint ✅ (1 known warning) ·
+  build ✅ (bundle unchanged — additions are type/test/docs level).
+- Recommended port order: assets (yousef files) → engine features
+  (mostafa) → UI kit (moh) → workspace-shell decision gate → multi-project
+  persistence (agent-1 concepts) → integration QA. See INTEGRATION-PLAN §6.
+
 ## Task 005 update — Core application architecture & functional foundation
 
 Branch: `feature/mhm/task-005-core-architecture` (from Task 001 branch).

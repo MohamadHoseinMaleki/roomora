@@ -96,3 +96,13 @@ the same key is still accepted and migrated on load (next save rewrites
 the envelope). Future schema changes: bump `SCHEMA_VERSION` in
 `projectStorage.ts`, add an unwrap/migration branch, note it here.
 The exported/imported JSON file format is unchanged (bare `DesignProject`).
+
+## 9. Asset catalog contract (Task 009, additive)
+
+`AssetCatalogEntry` + `AssetModelSource` + `AssetCategory` (in
+`contracts.ts`) define how UI catalog and 3D engine share assets;
+`src/data/assetCatalogAdapter.ts` builds `ASSET_CATALOG` from
+`FurnitureDef` (axis-mapped footprint). Cross-stack shape mappings and
+the port order for the other agents' stacks: **docs/INTEGRATION-PLAN.md**
+(register R1–R15). Design tokens referenced by UI contracts:
+**docs/DESIGN-SYSTEM.md**.

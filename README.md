@@ -8,6 +8,7 @@
 npm install
 npm run dev      # توسعه — http://localhost:5173
 npm run build    # بررسی تایپ + بیلد تولید (tsc + vite)
+npm test         # تست‌های واحد Vitest (validation/persistence/store)
 npm run preview  # پیش‌نمایش بیلد تولید
 ```
 
@@ -66,6 +67,8 @@ src/
 | [`docs/INTEGRATION.md`](docs/INTEGRATION.md) | نحوه اتصال پنل‌ها، صحنه و ذخیره‌سازی |
 | [`docs/TASKS.md`](docs/TASKS.md) | فهرست وظایف و وابستگی‌ها |
 | [`docs/AGENT-REPORT.md`](docs/AGENT-REPORT.md) | گزارش مدیریتی Agent 01 (MHM) + نقشه وابستگی |
+| [`docs/INTEGRATION-PLAN.md`](docs/INTEGRATION-PLAN.md) | برنامه ادغام چند ایجنت (Task 009) |
+| [`docs/DESIGN-SYSTEM.md`](docs/DESIGN-SYSTEM.md) | توکن‌ها و کامپوننت‌های سیستم طراحی |
 
 ## وضعیت GitHub (⚠️ اقدام لازم — بلوکر هماهنگی)
 

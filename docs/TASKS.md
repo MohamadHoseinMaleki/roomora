@@ -15,7 +15,8 @@
 | 006 | Furniture panel UX: search/filter, recent items | Agent 04 | 001 | ⏳ queued |
 | 007 | Persistence v2: versioned schema key + migration tests (old-save import) | Agent 04 | 001 | ⏳ queued |
 | 008 | Cloud sync design (Supabase): projects table + auth spike — **design doc first, no code until approved** | Agent 04 | 007 | ⏳ queued |
-| 009 | QA pass: preset×preset browser matrix, mobile layout, a11y labels | Agent 04 (+all) | 002–008, 010 | ⏳ queued |
+| 009 | QA pass: preset×preset browser matrix, mobile layout, a11y labels | Agent 04 (+all) | 002–008, 010, integration phases | ⏳ queued (after integration) |
+| 009-core | Core integration preparation & architecture hardening (user-assigned Task 009) | Agent 01 — MHM | 001, 005 | ✅ this branch — see docs/INTEGRATION-PLAN.md |
 | 010 | Lighting polish: per-preset verification screenshots, night-mode lamp balance | Agent 03 | 001 | ⏳ queued |
 
 ## Dependency map
