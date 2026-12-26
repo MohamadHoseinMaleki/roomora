@@ -1,0 +1,48 @@
+import type { LightingPreset } from '../contracts';
+
+export const LIGHTING_PRESETS: LightingPreset[] = [
+  {
+    id: 'daylight',
+    name: 'نور روز طبیعی',
+    description: 'تابش شفاف و متعادل از پنجره، بهترین حالت برای بررسی رنگ متریال‌ها',
+    timeLabel: '۱۰:۳۰ صبح',
+    colorTemperatureK: 5600,
+    defaultIntensity: 1.0,
+    defaultWarmth: 28,
+    ambientHex: '#FFFFFF',
+    tintOverlay: 'rgba(255, 255, 255, 0.04)',
+  },
+  {
+    id: 'golden_hour',
+    name: 'عصر طلایی',
+    description: 'نور گرم و مورب غروب که عمق چوب و بافت گچ را برجسته‌تر می‌کند',
+    timeLabel: '۱۷:۴۵ عصر',
+    colorTemperatureK: 3400,
+    defaultIntensity: 0.95,
+    defaultWarmth: 72,
+    ambientHex: '#FFD9AD',
+    tintOverlay: 'rgba(244, 178, 102, 0.14)',
+  },
+  {
+    id: 'cozy_night',
+    name: 'شب دنج',
+    description: 'ترکیب آرام آباژورها و نور مخفی سقفی با فضای صمیمی شبانه',
+    timeLabel: '۲۱:۱۵ شب',
+    colorTemperatureK: 2700,
+    defaultIntensity: 0.62,
+    defaultWarmth: 88,
+    ambientHex: '#E8B87D',
+    tintOverlay: 'rgba(28, 36, 52, 0.24)',
+  },
+  {
+    id: 'studio',
+    name: 'نور استودیویی',
+    description: 'روشنایی یکنواخت و بدون سایه‌های تند برای ارائه و خروجی تصویر',
+    timeLabel: 'نمایشگاه',
+    colorTemperatureK: 5000,
+    defaultIntensity: 1.18,
+    defaultWarmth: 35,
+    ambientHex: '#F7FAFB',
+    tintOverlay: 'rgba(235, 245, 247, 0.08)',
+  },
+];

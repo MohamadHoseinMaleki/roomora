@@ -1,0 +1,154 @@
+import { Check } from 'lucide-react';
+import type { WallFinishOption } from '../../../contracts';
+import { CURTAIN_COLORS, FLOOR_MATERIALS, WALL_COLORS, WALL_FINISHES } from '../../../data';
+import { useRoomoraStore } from '../../../store';
+import { SectionHeader, Swatch } from '../../../components/ui';
+
+function WallFinishPreview({
+  finish,
+  wallHex,
+}: {
+  finish: WallFinishOption;
+  wallHex: string;
+}) {
+  let backgroundImage = 'none';
+  if (finish.textureStyle === 'vertical-lines') {
+    backgroundImage =
+      'repeating-linear-gradient(90deg, rgba(30,28,25,0.16) 0 2px, transparent 2px 7px)';
+  } else if (finish.textureStyle === 'brick') {
+    backgroundImage =
+      'repeating-linear-gradient(0deg, rgba(130,72,44,0.22) 0 1px, transparent 1px 8px), repeating-linear-gradient(90deg, rgba(130,72,44,0.16) 0 1px, transparent 1px 16px)';
+  } else if (finish.textureStyle === 'linen') {
+    backgroundImage =
+      'repeating-linear-gradient(45deg, rgba(30,28,25,0.06) 0 1px, transparent 1px 5px), repeating-linear-gradient(-45deg, rgba(30,28,25,0.05) 0 1px, transparent 1px 5px)';
+  } else if (finish.textureStyle === 'subtle-grain') {
+    backgroundImage =
+      'radial-gradient(rgba(30,28,25,0.11) 0.9px, transparent 0.9px)';
+  } else if (finish.textureStyle === 'smooth') {
+    backgroundImage =
+      'linear-gradient(135deg, rgba(255,255,255,0.42) 0%, transparent 55%, rgba(0,0,0,0.05) 100%)';
+  }
+
+  return (
+    <span
+      className="h-10 w-10 shrink-0 rounded-[9px] border border-black/12 shadow-inner"
+      style={{
+        backgroundColor: wallHex,
+        backgroundImage,
+        backgroundSize: finish.textureStyle === 'subtle-grain' ? '6px 6px' : undefined,
+      }}
+    />
+  );
+}
+
+export function MaterialPanel() {
+  const { materials, updateMaterials } = useRoomoraStore();
+  const activeWallColor =
+    WALL_COLORS.find((c) => c.id === materials.wallColorId) ?? WALL_COLORS[0];
+
+  return (
+    <div className="space-y-6">
+      {/* Wall Color */}
+      <section>
+        <SectionHeader
+          title="رنگ دیوارها"
+          subtitle={`انتخاب فعلی: ${activeWallColor.name}`}
+        />
+        <div className="grid grid-cols-5 gap-y-3 gap-x-1.5 rounded-[var(--radius-lg)] border border-border bg-surface p-3">
+          {WALL_COLORS.map((color) => (
+            <Swatch
+              key={color.id}
+              label={color.name}
+              color={color.hex}
+              selected={materials.wallColorId === color.id}
+              onClick={() => updateMaterials({ wallColorId: color.id })}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* Wall Finish */}
+      <section>
+        <SectionHeader
+          title="بافت و پوشش دیوار"
+          subtitle="جنس سطح و بازتاب نور روی دیوارها"
+        />
+        <div className="space-y-2">
+          {WALL_FINISHES.map((finish) => {
+            const active = materials.wallFinishId === finish.id;
+            return (
+              <button
+                key={finish.id}
+                type="button"
+                onClick={() => updateMaterials({ wallFinishId: finish.id })}
+                className={[
+                  'w-full flex items-center gap-3 rounded-[var(--radius-md)] border p-2.5 text-right transition-all duration-150',
+                  active
+                    ? 'border-accent bg-accent-soft/45 ring-1 ring-accent/20'
+                    : 'border-border bg-surface hover:border-border-strong hover:bg-surface-subtle/50',
+                ].join(' ')}
+              >
+                <WallFinishPreview finish={finish} wallHex={activeWallColor.hex} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-ink">{finish.name}</span>
+                    <span className="text-[10px] text-ink-muted">{finish.sheenLabel}</span>
+                  </div>
+                  <p className="mt-0.5 text-[10px] text-ink-secondary line-clamp-1">
+                    {finish.description}
+                  </p>
+                </div>
+                {active && (
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent text-white">
+                    <Check className="h-3 w-3" strokeWidth={2.8} />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Floor Materials */}
+      <section>
+        <SectionHeader
+          title="متریال کف‌پوش"
+          subtitle="الگوی کف بلافاصله در پیش‌نمایش تغییر می‌کند"
+        />
+        <div className="grid grid-cols-1 gap-2">
+          {FLOOR_MATERIALS.map((floor) => (
+            <Swatch
+              key={floor.id}
+              layout="tile"
+              label={floor.name}
+              subtitle={`${floor.roughnessHint} · ${floor.description}`}
+              color={floor.color}
+              secondaryColor={floor.secondaryColor}
+              selected={materials.floorMaterialId === floor.id}
+              onClick={() => updateMaterials({ floorMaterialId: floor.id })}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* Curtain Colors */}
+      <section>
+        <SectionHeader
+          title="رنگ پرده"
+          subtitle="پرده روی دیوار پنجره‌دار اعمال می‌شود"
+        />
+        <div className="grid grid-cols-4 gap-y-3 gap-x-2 rounded-[var(--radius-lg)] border border-border bg-surface p-3">
+          {CURTAIN_COLORS.map((color) => (
+            <Swatch
+              key={color.id}
+              label={color.name}
+              color={color.hex}
+              selected={materials.curtainColorId === color.id}
+              onClick={() => updateMaterials({ curtainColorId: color.id })}
+            />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
