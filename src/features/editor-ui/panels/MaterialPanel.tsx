@@ -1,8 +1,8 @@
-import { Check } from 'lucide-react';
+import { Blinds, Check } from 'lucide-react';
 import type { WallFinishOption } from '../../../contracts';
 import { CURTAIN_COLORS, FLOOR_MATERIALS, WALL_COLORS, WALL_FINISHES } from '../../../data';
 import { useRoomoraStore } from '../../../store';
-import { SectionHeader, Swatch } from '../../../components/ui';
+import { Button, SectionHeader, Swatch } from '../../../components/ui';
 
 function WallFinishPreview({
   finish,
@@ -42,7 +42,7 @@ function WallFinishPreview({
 }
 
 export function MaterialPanel() {
-  const { materials, updateMaterials } = useRoomoraStore();
+  const { materials, updateMaterials, setActiveTab } = useRoomoraStore();
   const activeWallColor =
     WALL_COLORS.find((c) => c.id === materials.wallColorId) ?? WALL_COLORS[0];
 
@@ -131,11 +131,21 @@ export function MaterialPanel() {
         </div>
       </section>
 
-      {/* Curtain Colors */}
+      {/* Curtain quick colors + link to dedicated CurtainPanel */}
       <section>
         <SectionHeader
           title="رنگ پرده"
-          subtitle="پرده روی دیوار پنجره‌دار اعمال می‌شود"
+          subtitle="برای مدل، قد و بازشو از پنل اختصاصی پرده استفاده کنید"
+          action={
+            <Button
+              variant="ghost"
+              size="sm"
+              iconStart={<Blinds className="h-3.5 w-3.5" />}
+              onClick={() => setActiveTab('curtains')}
+            >
+              مدیریت کامل
+            </Button>
+          }
         />
         <div className="grid grid-cols-4 gap-y-3 gap-x-2 rounded-[var(--radius-lg)] border border-border bg-surface p-3">
           {CURTAIN_COLORS.map((color) => (

@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { Armchair, Bath, Box, Palette, Sun } from 'lucide-react';
+import { Armchair, Bath, Blinds, Box, Palette, Sun } from 'lucide-react';
 import type { EditorTabId } from '../../contracts';
 
 interface NavItem {
@@ -11,6 +11,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { id: 'room', label: 'اتاق', icon: Box },
   { id: 'materials', label: 'متریال', icon: Palette },
+  { id: 'curtains', label: 'پرده', icon: Blinds },
   { id: 'furniture', label: 'مبلمان', icon: Armchair },
   { id: 'lighting', label: 'نورپردازی', icon: Sun },
   { id: 'bathroom', label: 'حمام', icon: Bath },

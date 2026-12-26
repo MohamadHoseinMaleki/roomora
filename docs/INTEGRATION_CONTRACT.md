@@ -20,13 +20,13 @@
 - `src/data/*.ts` — داده‌های نمونه بومی‌سازی‌شده (قابل جایگزینی با کاتالوگ واقعی GLB/GLTF)
 - `src/utils/exportCanvas.ts` — تولید خروجی PNG شماتیک (وقتی `exportViewportHandler` موتور 3D متصل نیست)
 
-## ۳. نحوه اتصال موتور سه‌بعدی (`RoomScene`)
+## ۳. نحوه اتصال موتور سه‌بعدی مصطفی (`RoomScene`)
 
 کامپوننت `EditorWorkspace` (و `App`) پراپ‌های زیر (`EditorIntegrationProps`) را می‌پذیرد:
 
 ```tsx
 import { App } from './App';
-import { RoomScene } from './scene/RoomScene'; // پیاده‌سازی ایجنت 3D
+import { RoomScene } from './scene/RoomScene'; // پیاده‌سازی موتور 3D مصطفی
 
 <App
   roomSceneComponent={RoomScene}
@@ -43,13 +43,22 @@ import { RoomScene } from './scene/RoomScene'; // پیاده‌سازی ایجن
 | `editorMode` | `'room' \| 'bathroom'` | تعیین نمایش صحنه اتاق یا صحنه حمام |
 | `dimensions` | `{ width, length, height }` | ابعاد فضا بر حسب متر (`X`, `Z`, `Y`) |
 | `materials` | `MaterialConfig` | شناسه رنگ دیوار، بافت دیوار، کف‌پوش و پرده |
+| `curtain` | `CurtainConfig` | فعال/غیرفعال، رنگ، مدل دوخت (`sheer_linen`, `double_layer`, `pleated_velvet`, `roman_blind`)، قد (`floor`/`sill`) و میزان بازشو (`0..100`) |
 | `lighting` | `LightingConfig` | شناسه پیش‌تنظیم، شدت (`0.3..1.4`)، گرما (`0..100`) و نورهای تاکیدی |
-| `furniture` | `PlacedFurnitureItem[]` | آرایه مبلمان شامل `catalogId`, `x`, `z`, `rotation`, `color` |
+| `furniture` | `PlacedFurnitureItem[]` | آرایه مبلمان شامل `catalogId`, `label`, `x`, `z`, `rotation`, `color`, `scale`, `locked` |
 | `bathroom` | `BathroomConfig` | کاشی دیوار/کف، روشویی، شیرآلات، نوع دوش، آینه و آپشن‌ها |
 | `selectedFurnitureId` | `string \| null` | شناسه شیء انتخاب‌شده |
-| `onSelectFurniture` | `(id: string \| null) => void` | همگام‌سازی انتخاب شیء در UI |
-| `onMoveFurniture` | `(id: string, x: number, z: number) => void` | همگام‌سازی جابه‌جایی شیء (بر حسب متر نسبت به مرکز اتاق) |
+| `onSelectFurniture` | `(id: string \| null) => void` | همگام‌سازی انتخاب شیء در UI و پنل مشخصات شیء (`SelectedObjectPanel`) |
+| `onMoveFurniture` | `(id: string, x: number, z: number) => void` | همگام‌سازی جابه‌جایی شیء (بر حسب متر نسبت به مرکز اتاق؛ آیتم‌های `locked` نباید جابه‌جا شوند) |
 | `onRotateFurniture` | `(id: string, rotationDeg: number) => void` | همگام‌سازی چرخش حول محور `Y` (درجه `0..359`) |
+
+## ۴. به‌روزرسانی‌های TASK 007
+
+- اضافه شدن `CurtainPanel` و `CurtainConfig` (همگام با `materials.curtainColorId` برای سازگاری عقب‌رو).
+- اضافه شدن پنل اختصاصی `SelectedObjectPanel` در لبه چپ دسکتاپ برای ویرایش نام، رنگ، موقعیت X/Z، چرخش، مقیاس، قفل و کلید مدل GLB.
+- اضافه شدن ورودی عددی دقیق ابعاد و چیپ‌های سریع ابعاد استاندارد ایرانی در `RoomPanel`.
+- اضافه شدن کامپوننت‌های `ErrorState` و `SuccessBanner` و امکان تست چهار وضعیت (`idle`, `loading`, `error`, `ready`) در اسلات 3D.
+- اضافه شدن ورود فایل پروژه (`importProjectJson`) در `ProjectsModal` و میانبر ذخیره (`Ctrl/Cmd + S`).
 
 > نکته: هر آیتم در `FURNITURE_CATALOG` دارای فیلد `assetKey` (مثلاً `furniture/sofa-l-arghavan.glb`) و ابعاد واقعی (`width`, `depth`, `height`) است تا مپینگ فایل‌های GLB/GLTF توسط ایجنت 3D بدون تغییر UI انجام شود.
 

@@ -1,6 +1,7 @@
 import type {
   BathroomOption,
   ColorOption,
+  CurtainStyle,
   FloorMaterialOption,
   WallFinishOption,
 } from '../contracts';
@@ -138,6 +139,45 @@ export const CURTAIN_COLORS: ColorOption[] = [
   { id: 'burnt_ochre', name: 'خردلی آجری', hex: '#BA8352' },
   { id: 'velvet_navy', name: 'مخمل سرمه‌ای', hex: '#2D3E52' },
   { id: 'dusty_rose', name: 'صورتی خاکی', hex: '#C7A098' },
+];
+
+export interface CurtainStyleOption {
+  id: CurtainStyle;
+  name: string;
+  description: string;
+  lightFilterLabel: string;
+  opacityHint: number;
+}
+
+export const CURTAIN_STYLES: CurtainStyleOption[] = [
+  {
+    id: 'sheer_linen',
+    name: 'حریر کتان روشن',
+    description: 'بافت لطیف و نیمه‌شفاف برای عبور نور طبیعی روز',
+    lightFilterLabel: 'عبور نور بالا',
+    opacityHint: 0.52,
+  },
+  {
+    id: 'double_layer',
+    name: 'دولایه شب‌وروز',
+    description: 'ترکیب حریر داخلی با دکور کناری ضخیم؛ رایج در پذیرایی‌های ایرانی',
+    lightFilterLabel: 'قابل تنظیم',
+    opacityHint: 0.78,
+  },
+  {
+    id: 'pleated_velvet',
+    name: 'مخمل چین‌دار ضخیم',
+    description: 'عایق نور و صدا با ایستایی باشکوه برای اتاق خواب و پذیرایی',
+    lightFilterLabel: 'سایه‌انداز کامل',
+    opacityHint: 0.94,
+  },
+  {
+    id: 'roman_blind',
+    name: 'شید رومن مدرن',
+    description: 'جمع‌شونده مینیمال و مرتب، مناسب پنجره‌های کوچک و اتاق کار',
+    lightFilterLabel: 'نور کنترل‌شده',
+    opacityHint: 0.82,
+  },
 ];
 
 export const BATHROOM_WALL_TILES: BathroomOption[] = [

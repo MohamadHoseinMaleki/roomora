@@ -30,6 +30,7 @@ export function SchematicRoomPreview() {
     editorMode,
     dimensions,
     materials,
+    curtain: curtainConfig,
     lighting,
     furniture,
     selectedFurnitureId,
@@ -65,7 +66,7 @@ export function SchematicRoomPreview() {
   const wallColor = WALL_COLORS.find((c) => c.id === materials.wallColorId) ?? WALL_COLORS[0];
   const wallFinish = WALL_FINISHES.find((f) => f.id === materials.wallFinishId) ?? WALL_FINISHES[0];
   const floorMat = FLOOR_MATERIALS.find((f) => f.id === materials.floorMaterialId) ?? FLOOR_MATERIALS[0];
-  const curtain = CURTAIN_COLORS.find((c) => c.id === materials.curtainColorId) ?? CURTAIN_COLORS[0];
+  const curtain = CURTAIN_COLORS.find((c) => c.id === curtainConfig.colorId) ?? CURTAIN_COLORS[0];
   const lightPreset = LIGHTING_PRESETS.find((l) => l.id === lighting.presetId) ?? LIGHTING_PRESETS[0];
 
   const bathWall = BATHROOM_WALL_TILES.find((t) => t.id === bathroom.wallTileId) ?? BATHROOM_WALL_TILES[0];
@@ -95,12 +96,14 @@ export function SchematicRoomPreview() {
     e: ReactPointerEvent<SVGGElement>,
     instanceId: string,
     itemX: number,
-    itemZ: number
+    itemZ: number,
+    locked?: boolean
   ) => {
     e.stopPropagation();
+    selectFurniture(instanceId);
+    if (locked) return;
     const pos = toRoomMeters(e.clientX, e.clientY);
     captureHistorySnapshot();
-    selectFurniture(instanceId);
     setDraggingId(instanceId);
     dragMeta.current = {
       id: instanceId,
@@ -277,7 +280,11 @@ export function SchematicRoomPreview() {
             {(() => {
               const winW = Math.min(roomW * 0.54, 340);
               const winX = roomX + (roomW - winW) / 2;
-              const drapeW = Math.max(22, winW * 0.16);
+              const openRatio = curtainConfig.enabled ? curtainConfig.openPercent / 100 : 1;
+              const drapeW = Math.max(12, ((1 - openRatio) * winW) / 2 + (curtainConfig.style === 'roman_blind' ? 0 : 12));
+              const lightConeFactor = curtainConfig.enabled
+                ? 0.25 + openRatio * 0.75
+                : 1;
               return (
                 <>
                   {/* Window glass opening */}
@@ -298,36 +305,67 @@ export function SchematicRoomPreview() {
                     stroke="#FFFFFF"
                     strokeWidth="2"
                   />
-                  {/* Subtle daylight glow cone */}
-                  {lightPreset.id !== 'cozy_night' && (
+                  {/* Subtle daylight glow cone reacting to curtain openPercent */}
+                  {lightPreset.id !== 'cozy_night' && lightConeFactor > 0.1 && (
                     <polygon
-                      points={`${winX},${roomY} ${winX + winW},${roomY} ${winX + winW + 34},${roomY + Math.min(115, roomH * 0.36)} ${winX - 34},${roomY + Math.min(115, roomH * 0.36)}`}
+                      points={`${winX},${roomY} ${winX + winW},${roomY} ${winX + winW + 34},${roomY + Math.min(130, roomH * 0.4)} ${winX - 34},${roomY + Math.min(130, roomH * 0.4)}`}
                       fill="#FFF9EB"
-                      opacity={lightPreset.id === 'golden_hour' ? 0.24 : 0.14}
+                      opacity={(lightPreset.id === 'golden_hour' ? 0.28 : 0.17) * lightConeFactor}
                     />
                   )}
-                  {/* Left curtain fold */}
-                  <rect
-                    x={winX - 4}
-                    y={roomY + 2}
-                    width={drapeW}
-                    height={14}
-                    rx={5}
-                    fill={curtain.hex}
-                    stroke="rgba(30,28,25,0.28)"
-                    strokeWidth="1"
-                  />
-                  {/* Right curtain fold */}
-                  <rect
-                    x={winX + winW - drapeW + 4}
-                    y={roomY + 2}
-                    width={drapeW}
-                    height={14}
-                    rx={5}
-                    fill={curtain.hex}
-                    stroke="rgba(30,28,25,0.28)"
-                    strokeWidth="1"
-                  />
+                  {/* Curtains synced with CurtainPanel */}
+                  {curtainConfig.enabled && curtainConfig.style === 'roman_blind' && (
+                    <rect
+                      x={winX}
+                      y={roomY + 2}
+                      width={winW}
+                      height={Math.max(4, (1 - openRatio) * 18 + 3)}
+                      rx={3}
+                      fill={curtain.hex}
+                      stroke="rgba(30,28,25,0.28)"
+                      strokeWidth="1"
+                    />
+                  )}
+                  {curtainConfig.enabled && curtainConfig.style !== 'roman_blind' && (
+                    <>
+                      {/* Inner sheer strip for double layer */}
+                      {curtainConfig.style === 'double_layer' && (
+                        <rect
+                          x={winX}
+                          y={roomY + 1}
+                          width={winW}
+                          height={6}
+                          rx={2}
+                          fill="#FAF7F2"
+                          opacity="0.78"
+                        />
+                      )}
+                      {/* Left curtain fold */}
+                      <rect
+                        x={winX - 4}
+                        y={roomY + 2}
+                        width={drapeW}
+                        height={curtainConfig.lengthStyle === 'floor' ? 16 : 11}
+                        rx={5}
+                        fill={curtain.hex}
+                        opacity={curtainConfig.style === 'sheer_linen' ? 0.65 : 0.96}
+                        stroke="rgba(30,28,25,0.28)"
+                        strokeWidth="1"
+                      />
+                      {/* Right curtain fold */}
+                      <rect
+                        x={winX + winW - drapeW + 4}
+                        y={roomY + 2}
+                        width={drapeW}
+                        height={curtainConfig.lengthStyle === 'floor' ? 16 : 11}
+                        rx={5}
+                        fill={curtain.hex}
+                        opacity={curtainConfig.style === 'sheer_linen' ? 0.65 : 0.96}
+                        stroke="rgba(30,28,25,0.28)"
+                        strokeWidth="1"
+                      />
+                    </>
+                  )}
                 </>
               );
             })()}
@@ -534,8 +572,9 @@ export function SchematicRoomPreview() {
         {editorMode === 'room' &&
           orderedFurniture.map((item) => {
             const cat = getCatalogItem(item.catalogId);
-            const iw = (cat?.width ?? 0.8) * scale;
-            const id = (cat?.depth ?? 0.8) * scale;
+            const itemScale = item.scale ?? 1;
+            const iw = (cat?.width ?? 0.8) * itemScale * scale;
+            const id = (cat?.depth ?? 0.8) * itemScale * scale;
             const cx = roomX + roomW / 2 + item.x * scale;
             const cy = roomY + roomH / 2 + item.z * scale;
             const isSelected = selectedFurnitureId === item.instanceId;
@@ -547,9 +586,11 @@ export function SchematicRoomPreview() {
               <g
                 key={item.instanceId}
                 transform={`translate(${cx}, ${cy}) rotate(${item.rotation})`}
-                onPointerDown={(e) => handleItemPointerDown(e, item.instanceId, item.x, item.z)}
+                onPointerDown={(e) =>
+                  handleItemPointerDown(e, item.instanceId, item.x, item.z, item.locked)
+                }
                 onClick={(e) => e.stopPropagation()}
-                style={{ cursor: isDragging ? 'grabbing' : 'grab' }}
+                style={{ cursor: item.locked ? 'not-allowed' : isDragging ? 'grabbing' : 'grab' }}
                 filter={!isRug ? 'url(#item-shadow)' : undefined}
               >
                 {/* Selection ring */}
@@ -678,6 +719,15 @@ export function SchematicRoomPreview() {
                 >
                   {item.label.length > 18 ? `${item.label.slice(0, 17)}…` : item.label}
                 </text>
+
+                {/* Lock indicator badge */}
+                {item.locked && (
+                  <g transform={`translate(${iw / 2 - 8}, ${-id / 2 - 4})`} pointerEvents="none">
+                    <circle r={9} fill="#9E6514" stroke="#FFFFFF" strokeWidth="1.5" />
+                    <rect x={-3.5} y={-0.5} width={7} height={5} rx={1.2} fill="#FFFFFF" />
+                    <path d="M -2.2 -0.5 V -2.6 A 2.2 2.2 0 0 1 2.2 -2.6 V -0.5" fill="none" stroke="#FFFFFF" strokeWidth="1.4" />
+                  </g>
+                )}
               </g>
             );
           })}

@@ -1,4 +1,12 @@
-import type { BathroomConfig, RoomPreset } from '../contracts';
+import type { BathroomConfig, CurtainConfig, RoomPreset } from '../contracts';
+
+export const DEFAULT_CURTAIN_CONFIG: CurtainConfig = {
+  enabled: true,
+  colorId: 'linen_ivory',
+  style: 'double_layer',
+  openPercent: 65,
+  lengthStyle: 'floor',
+};
 
 export const DEFAULT_BATHROOM_CONFIG: BathroomConfig = {
   wallTileId: 'travertine_vein',

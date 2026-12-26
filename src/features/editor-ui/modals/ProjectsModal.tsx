@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
-import { Copy, FolderOpen, Save, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import type { ChangeEvent } from 'react';
+import { Copy, FolderOpen, Save, Trash2, Upload } from 'lucide-react';
 import { useRoomoraStore } from '../../../store';
 import { formatArea, formatDateFa, toPersianDigits } from '../../../utils/format';
-import { Badge, Button, EmptyState, IconButton, Input, Modal } from '../../../components/ui';
+import { Badge, Button, EmptyState, ErrorState, IconButton, Input, Modal } from '../../../components/ui';
 
 export function ProjectsModal() {
   const {
@@ -13,21 +14,37 @@ export function ProjectsModal() {
     savedProjects,
     saveProject,
     loadProject,
+    importProjectJson,
     duplicateSavedProject,
     deleteSavedProject,
     openConfirm,
   } = useRoomoraStore();
 
   const [draftName, setDraftName] = useState(projectName);
+  const [importError, setImportError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (isProjectsModalOpen) {
       setDraftName(projectName);
+      setImportError(null);
     }
   }, [isProjectsModalOpen, projectName]);
 
   const handleSave = () => {
     saveProject(draftName);
+  };
+
+  const handleImportFile = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setImportError(null);
+    const text = await file.text();
+    const result = importProjectJson(text);
+    if (!result.ok) {
+      setImportError(result.error);
+    }
   };
 
   const handleDelete = (id: string, name: string) => {
@@ -45,12 +62,12 @@ export function ProjectsModal() {
       open={isProjectsModalOpen}
       onClose={() => setProjectsModalOpen(false)}
       title="مدیریت و بازیابی پروژه‌ها"
-      description="طرح‌های ذخیره‌شده به‌صورت محلی در مرورگر شما نگهداری می‌شوند."
+      description="طرح‌های ذخیره‌شده به‌صورت محلی در مرورگر نگهداری می‌شوند و قابلیت ورود فایل JSON دارند."
       size="lg"
     >
       <div className="space-y-6">
-        {/* Save current */}
-        <div className="rounded-[var(--radius-lg)] border border-border bg-surface-subtle/60 p-4">
+        {/* Save current + Import JSON */}
+        <div className="rounded-[var(--radius-lg)] border border-border bg-surface-subtle/60 p-4 space-y-3">
           <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2.5">
             <Input
               label="ذخیره طرح فعلی با نام"
@@ -67,6 +84,35 @@ export function ProjectsModal() {
               ذخیره طرح
             </Button>
           </div>
+
+          <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-border/70">
+            <span className="text-[11px] text-ink-secondary">
+              فایل پشتیبان JSON رومورا دارید؟
+            </span>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(e) => void handleImportFile(e)}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              iconStart={<Upload className="h-3.5 w-3.5" />}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              ورود از فایل JSON
+            </Button>
+          </div>
+
+          {importError && (
+            <ErrorState
+              compact
+              title="خطا در ورود فایل پروژه"
+              description={importError}
+            />
+          )}
         </div>
 
         {/* Saved list */}
@@ -81,7 +127,7 @@ export function ProjectsModal() {
             <EmptyState
               icon={<FolderOpen className="h-5 w-5" />}
               title="هنوز پروژه‌ای ذخیره نشده است"
-              description="طرح فعلی خود را از بخش بالا ذخیره کنید تا هر زمان بتوانید آن را بازیابی و ادامه دهید."
+              description="طرح فعلی خود را از بخش بالا ذخیره کنید یا یک فایل JSON بازیابی نمایید."
             />
           ) : (
             <div className="space-y-2.5">

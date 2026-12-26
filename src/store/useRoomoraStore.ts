@@ -3,6 +3,7 @@ import type {
   AppView,
   BathroomConfig,
   ConfirmDialogConfig,
+  CurtainConfig,
   DesignHistoryState,
   EditorMode,
   EditorTabId,
@@ -16,6 +17,7 @@ import type {
 } from '../contracts';
 import {
   DEFAULT_BATHROOM_CONFIG,
+  DEFAULT_CURTAIN_CONFIG,
   LIGHTING_PRESETS,
   ROOM_PRESETS,
   getCatalogItem,
@@ -33,6 +35,8 @@ function hydratePresetFurniture(presetId: string): PlacedFurnitureItem[] {
   const preset = ROOM_PRESETS.find((item) => item.id === presetId) ?? ROOM_PRESETS[0];
   return preset.defaultFurniture.map((item) => ({
     ...item,
+    scale: item.scale ?? 1,
+    locked: false,
     instanceId: makeId('furn'),
   }));
 }
@@ -42,14 +46,63 @@ function clampFurnitureToRoom(
   dimensions: RoomDimensions
 ): PlacedFurnitureItem {
   const catalog = getCatalogItem(item.catalogId);
-  const halfItemW = (catalog?.width ?? 0.6) / 2;
-  const halfItemD = (catalog?.depth ?? 0.6) / 2;
+  const scale = clamp(item.scale ?? 1, 0.7, 1.4);
+  const halfItemW = ((catalog?.width ?? 0.6) * scale) / 2;
+  const halfItemD = ((catalog?.depth ?? 0.6) * scale) / 2;
   const maxX = Math.max(0.2, dimensions.width / 2 - Math.min(halfItemW, dimensions.width / 2 - 0.15));
   const maxZ = Math.max(0.2, dimensions.length / 2 - Math.min(halfItemD, dimensions.length / 2 - 0.15));
   return {
     ...item,
+    scale: Number(scale.toFixed(2)),
     x: Number(clamp(item.x, -maxX, maxX).toFixed(2)),
     z: Number(clamp(item.z, -maxZ, maxZ).toFixed(2)),
+  };
+}
+
+function normalizeSnapshot(raw: Partial<ProjectSnapshot>): ProjectSnapshot | null {
+  if (!raw || typeof raw !== 'object' || !raw.dimensions || !raw.materials) {
+    return null;
+  }
+  const curtainColorId = raw.curtain?.colorId ?? raw.materials.curtainColorId ?? DEFAULT_CURTAIN_CONFIG.colorId;
+  return {
+    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id : makeId('proj'),
+    name: typeof raw.name === 'string' && raw.name.trim() ? raw.name : 'پروژه بازیابی‌شده',
+    updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : new Date().toISOString(),
+    editorMode: raw.editorMode === 'bathroom' ? 'bathroom' : 'room',
+    presetId: typeof raw.presetId === 'string' ? raw.presetId : ROOM_PRESETS[0].id,
+    dimensions: {
+      width: clamp(Number(raw.dimensions.width) || 4.8, 2.4, 12),
+      length: clamp(Number(raw.dimensions.length) || 4.0, 2.4, 12),
+      height: clamp(Number(raw.dimensions.height) || 2.8, 2.4, 4.8),
+    },
+    materials: {
+      ...raw.materials,
+      curtainColorId,
+    },
+    curtain: {
+      ...DEFAULT_CURTAIN_CONFIG,
+      ...(raw.curtain ?? {}),
+      colorId: curtainColorId,
+      openPercent: clamp(Number(raw.curtain?.openPercent ?? DEFAULT_CURTAIN_CONFIG.openPercent), 0, 100),
+    },
+    lighting: raw.lighting ?? {
+      presetId: LIGHTING_PRESETS[0].id,
+      intensity: LIGHTING_PRESETS[0].defaultIntensity,
+      warmth: LIGHTING_PRESETS[0].defaultWarmth,
+      accentLightsEnabled: true,
+    },
+    furniture: Array.isArray(raw.furniture)
+      ? raw.furniture.map((f) => ({
+          ...f,
+          instanceId: f.instanceId || makeId('furn'),
+          scale: clamp(Number(f.scale ?? 1), 0.7, 1.4),
+          locked: Boolean(f.locked),
+        }))
+      : [],
+    bathroom: {
+      ...DEFAULT_BATHROOM_CONFIG,
+      ...(raw.bathroom ?? {}),
+    },
   };
 }
 
@@ -59,7 +112,10 @@ function readSavedProjects(): ProjectSnapshot[] {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as ProjectSnapshot[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map((entry) => normalizeSnapshot(entry as Partial<ProjectSnapshot>))
+      .filter((entry): entry is ProjectSnapshot => entry !== null);
   } catch {
     return [];
   }
@@ -80,6 +136,7 @@ function cloneDesignSlice(state: RoomoraState): DesignHistoryState {
     presetId: state.presetId,
     dimensions: { ...state.dimensions },
     materials: { ...state.materials },
+    curtain: { ...state.curtain },
     lighting: { ...state.lighting },
     furniture: state.furniture.map((item) => ({ ...item })),
     bathroom: { ...state.bathroom },
@@ -97,6 +154,7 @@ export interface RoomoraState {
   editorMode: EditorMode;
   viewportMode: ViewportMode;
   isPanelOpen: boolean;
+  isInspectorOpen: boolean;
   isProjectsModalOpen: boolean;
   isExportModalOpen: boolean;
   confirmDialog: ConfirmDialogConfig | null;
@@ -108,10 +166,11 @@ export interface RoomoraState {
   isDirty: boolean;
   lastSavedAt: string | null;
 
-  // Shared design state (single source of truth for UI + future 3D RoomScene)
+  // Shared design state (single source of truth for UI + Mostafa's 3D RoomScene)
   presetId: string;
   dimensions: RoomDimensions;
   materials: MaterialConfig;
+  curtain: CurtainConfig;
   lighting: LightingConfig;
   furniture: PlacedFurnitureItem[];
   selectedFurnitureId: string | null;
@@ -131,6 +190,7 @@ export interface RoomoraState {
   setEditorMode: (mode: EditorMode) => void;
   setViewportMode: (mode: ViewportMode) => void;
   setPanelOpen: (open: boolean) => void;
+  setInspectorOpen: (open: boolean) => void;
   setProjectsModalOpen: (open: boolean) => void;
   setExportModalOpen: (open: boolean) => void;
   setProjectName: (name: string) => void;
@@ -145,8 +205,9 @@ export interface RoomoraState {
   applyPreset: (presetId: string, showFeedback?: boolean) => void;
   setDimensions: (partial: Partial<RoomDimensions>) => void;
 
-  // Material actions
+  // Material & curtain actions
   updateMaterials: (partial: Partial<MaterialConfig>) => void;
+  updateCurtain: (partial: Partial<CurtainConfig>) => void;
 
   // Lighting actions
   applyLightingPreset: (presetId: string) => void;
@@ -159,6 +220,12 @@ export interface RoomoraState {
   rotateFurniture: (instanceId: string, rotationDeg: number) => void;
   nudgeFurniture: (instanceId: string, dx: number, dz: number) => void;
   updateFurnitureColor: (instanceId: string, color: string) => void;
+  updateFurnitureItem: (
+    instanceId: string,
+    partial: Partial<Pick<PlacedFurnitureItem, 'label' | 'color' | 'scale' | 'rotation' | 'x' | 'z' | 'locked'>>
+  ) => void;
+  toggleFurnitureLock: (instanceId: string) => void;
+  resetFurnitureTransform: (instanceId: string) => void;
   duplicateFurniture: (instanceId: string) => void;
   removeFurniture: (instanceId: string) => void;
   clearFurniture: () => void;
@@ -174,6 +241,7 @@ export interface RoomoraState {
   // Project persistence actions
   saveProject: (nameOverride?: string) => ProjectSnapshot;
   loadProject: (projectId: string) => void;
+  importProjectJson: (jsonText: string) => { ok: true; project: ProjectSnapshot } | { ok: false; error: string };
   duplicateSavedProject: (projectId: string) => void;
   deleteSavedProject: (projectId: string) => void;
   resetCurrentRoom: () => void;
@@ -185,6 +253,7 @@ export const useRoomoraStore = create<RoomoraState>((set, get) => ({
   editorMode: 'room',
   viewportMode: 'schematic',
   isPanelOpen: true,
+  isInspectorOpen: true,
   isProjectsModalOpen: false,
   isExportModalOpen: false,
   confirmDialog: null,
@@ -198,6 +267,10 @@ export const useRoomoraStore = create<RoomoraState>((set, get) => ({
   presetId: initialPreset.id,
   dimensions: { ...initialPreset.dimensions },
   materials: { ...initialPreset.defaultMaterials },
+  curtain: {
+    ...DEFAULT_CURTAIN_CONFIG,
+    colorId: initialPreset.defaultMaterials.curtainColorId,
+  },
   lighting: {
     presetId: initialLighting.id,
     intensity: initialLighting.defaultIntensity,
@@ -231,20 +304,27 @@ export const useRoomoraStore = create<RoomoraState>((set, get) => ({
   setActiveTab: (tab) =>
     set((state) => ({
       activeTab: tab,
-      editorMode: tab === 'bathroom' ? 'bathroom' : state.editorMode,
+      editorMode: tab === 'bathroom' ? 'bathroom' : tab === 'curtains' ? 'room' : state.editorMode,
       isPanelOpen: true,
     })),
 
   setEditorMode: (mode) =>
     set((state) => ({
       editorMode: mode,
-      activeTab: mode === 'bathroom' ? 'bathroom' : state.activeTab === 'bathroom' ? 'room' : state.activeTab,
+      activeTab:
+        mode === 'bathroom'
+          ? 'bathroom'
+          : state.activeTab === 'bathroom'
+          ? 'room'
+          : state.activeTab,
       selectedFurnitureId: mode === 'bathroom' ? null : state.selectedFurnitureId,
     })),
 
   setViewportMode: (mode) => set({ viewportMode: mode }),
 
   setPanelOpen: (open) => set({ isPanelOpen: open }),
+
+  setInspectorOpen: (open) => set({ isInspectorOpen: open }),
 
   setProjectsModalOpen: (open) => set({ isProjectsModalOpen: open }),
 
@@ -292,6 +372,10 @@ export const useRoomoraStore = create<RoomoraState>((set, get) => ({
       projectName: state.currentProjectId ? state.projectName : preset.name,
       dimensions: { ...preset.dimensions },
       materials: { ...preset.defaultMaterials },
+      curtain: {
+        ...DEFAULT_CURTAIN_CONFIG,
+        colorId: preset.defaultMaterials.curtainColorId,
+      },
       lighting: {
         presetId: lightingPreset.id,
         intensity: lightingPreset.defaultIntensity,
@@ -306,7 +390,7 @@ export const useRoomoraStore = create<RoomoraState>((set, get) => ({
     if (showFeedback) {
       get().pushToast({
         title: `الگوی «${preset.name}» اعمال شد`,
-        description: 'ابعاد، متریال‌ها و چیدمان اولیه به‌روزرسانی شدند.',
+        description: 'ابعاد، متریال‌ها، پرده و چیدمان اولیه به‌روزرسانی شدند.',
         tone: 'success',
       });
     }
@@ -317,7 +401,7 @@ export const useRoomoraStore = create<RoomoraState>((set, get) => ({
       const nextDimensions: RoomDimensions = {
         width: clamp(Number((partial.width ?? state.dimensions.width).toFixed(1)), 2.4, 12),
         length: clamp(Number((partial.length ?? state.dimensions.length).toFixed(1)), 2.4, 12),
-        height: clamp(Number((partial.height ?? state.dimensions.height).toFixed(1)), 2.4, 4.8),
+        height: clamp(Number((partial.height ?? state.dimensions.height).toFixed(2)), 2.4, 4.8),
       };
       return {
         historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), cloneDesignSlice(state)],
@@ -333,8 +417,33 @@ export const useRoomoraStore = create<RoomoraState>((set, get) => ({
       historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), cloneDesignSlice(state)],
       historyFuture: [],
       materials: { ...state.materials, ...partial },
+      curtain: partial.curtainColorId
+        ? { ...state.curtain, colorId: partial.curtainColorId }
+        : state.curtain,
       isDirty: true,
     })),
+
+  updateCurtain: (partial) =>
+    set((state) => {
+      const nextCurtain: CurtainConfig = {
+        ...state.curtain,
+        ...partial,
+        openPercent:
+          partial.openPercent !== undefined
+            ? clamp(Math.round(partial.openPercent), 0, 100)
+            : state.curtain.openPercent,
+      };
+      return {
+        historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), cloneDesignSlice(state)],
+        historyFuture: [],
+        curtain: nextCurtain,
+        materials:
+          partial.colorId !== undefined
+            ? { ...state.materials, curtainColorId: partial.colorId }
+            : state.materials,
+        isDirty: true,
+      };
+    }),
 
   applyLightingPreset: (presetId) => {
     const preset = LIGHTING_PRESETS.find((l) => l.id === presetId);
@@ -385,6 +494,8 @@ export const useRoomoraStore = create<RoomoraState>((set, get) => ({
         z: offset * 0.6,
         rotation: 0,
         color: catalog.defaultColor,
+        scale: 1,
+        locked: false,
       },
       state.dimensions
     );
@@ -395,20 +506,27 @@ export const useRoomoraStore = create<RoomoraState>((set, get) => ({
       editorMode: 'room',
       furniture: [...prev.furniture, newItem],
       selectedFurnitureId: newItem.instanceId,
+      isInspectorOpen: true,
       isDirty: true,
     }));
 
     get().pushToast({
       title: `«${catalog.name}» به فضا اضافه شد`,
-      description: 'می‌توانید آن را در پلان بکشید یا با نوار کنترل بچرخانید.',
+      description: 'مشخصات شیء در پنل سمت چپ آماده ویرایش است.',
       tone: 'success',
     });
   },
 
-  selectFurniture: (instanceId) => set({ selectedFurnitureId: instanceId }),
+  selectFurniture: (instanceId) =>
+    set((state) => ({
+      selectedFurnitureId: instanceId,
+      isInspectorOpen: instanceId ? true : state.isInspectorOpen,
+    })),
 
   moveFurniture: (instanceId, x, z, recordHistory = false) =>
     set((state) => {
+      const target = state.furniture.find((item) => item.instanceId === instanceId);
+      if (!target || target.locked) return state;
       const nextFurniture = state.furniture.map((item) =>
         item.instanceId === instanceId
           ? clampFurnitureToRoom({ ...item, x, z }, state.dimensions)
@@ -440,7 +558,7 @@ export const useRoomoraStore = create<RoomoraState>((set, get) => ({
 
   nudgeFurniture: (instanceId, dx, dz) => {
     const target = get().furniture.find((item) => item.instanceId === instanceId);
-    if (!target) return;
+    if (!target || target.locked) return;
     get().moveFurniture(instanceId, target.x + dx, target.z + dz, true);
   },
 
@@ -454,6 +572,62 @@ export const useRoomoraStore = create<RoomoraState>((set, get) => ({
       isDirty: true,
     })),
 
+  updateFurnitureItem: (instanceId, partial) =>
+    set((state) => ({
+      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), cloneDesignSlice(state)],
+      historyFuture: [],
+      furniture: state.furniture.map((item) => {
+        if (item.instanceId !== instanceId) return item;
+        const merged: PlacedFurnitureItem = {
+          ...item,
+          ...partial,
+          rotation:
+            partial.rotation !== undefined
+              ? ((Math.round(partial.rotation) % 360) + 360) % 360
+              : item.rotation,
+        };
+        return clampFurnitureToRoom(merged, state.dimensions);
+      }),
+      isDirty: true,
+    })),
+
+  toggleFurnitureLock: (instanceId) => {
+    const target = get().furniture.find((item) => item.instanceId === instanceId);
+    if (!target) return;
+    const nextLocked = !target.locked;
+    set((state) => ({
+      furniture: state.furniture.map((item) =>
+        item.instanceId === instanceId ? { ...item, locked: nextLocked } : item
+      ),
+      isDirty: true,
+    }));
+    get().pushToast({
+      title: nextLocked
+        ? `موقعیت «${target.label}» قفل شد`
+        : `قفل «${target.label}» باز شد`,
+      tone: 'info',
+    });
+  },
+
+  resetFurnitureTransform: (instanceId) => {
+    const target = get().furniture.find((item) => item.instanceId === instanceId);
+    if (!target) return;
+    set((state) => ({
+      historyPast: [...state.historyPast.slice(-(MAX_HISTORY - 1)), cloneDesignSlice(state)],
+      historyFuture: [],
+      furniture: state.furniture.map((item) =>
+        item.instanceId === instanceId
+          ? clampFurnitureToRoom({ ...item, x: 0, z: 0, rotation: 0, scale: 1 }, state.dimensions)
+          : item
+      ),
+      isDirty: true,
+    }));
+    get().pushToast({
+      title: `چیدمان «${target.label}» در مرکز بازنشانی شد`,
+      tone: 'info',
+    });
+  },
+
   duplicateFurniture: (instanceId) => {
     const state = get();
     const target = state.furniture.find((item) => item.instanceId === instanceId);
@@ -461,6 +635,7 @@ export const useRoomoraStore = create<RoomoraState>((set, get) => ({
     const copy = clampFurnitureToRoom(
       {
         ...target,
+        locked: false,
         instanceId: makeId('furn'),
         x: target.x + 0.35,
         z: target.z + 0.35,
@@ -559,6 +734,7 @@ export const useRoomoraStore = create<RoomoraState>((set, get) => ({
       presetId: state.presetId,
       dimensions: { ...state.dimensions },
       materials: { ...state.materials },
+      curtain: { ...state.curtain },
       lighting: { ...state.lighting },
       furniture: state.furniture.map((item) => ({ ...item })),
       bathroom: { ...state.bathroom },
@@ -603,6 +779,7 @@ export const useRoomoraStore = create<RoomoraState>((set, get) => ({
       presetId: project.presetId,
       dimensions: { ...project.dimensions },
       materials: { ...project.materials },
+      curtain: { ...project.curtain },
       lighting: { ...project.lighting },
       furniture: project.furniture.map((item) => ({ ...item })),
       bathroom: { ...project.bathroom },
@@ -615,6 +792,58 @@ export const useRoomoraStore = create<RoomoraState>((set, get) => ({
       title: `پروژه «${project.name}» بازیابی شد`,
       tone: 'success',
     });
+  },
+
+  importProjectJson: (jsonText) => {
+    try {
+      const parsed = JSON.parse(jsonText) as Partial<ProjectSnapshot> & { projectName?: string };
+      const normalized = normalizeSnapshot({
+        ...parsed,
+        id: makeId('proj'),
+        name: parsed.name || parsed.projectName || 'پروژه واردشده',
+        updatedAt: new Date().toISOString(),
+      });
+      if (!normalized) {
+        return {
+          ok: false,
+          error: 'ساختار فایل JSON معتبر نیست؛ فیلدهای ابعاد یا متریال یافت نشد.',
+        };
+      }
+      const nextProjects = [normalized, ...get().savedProjects];
+      persistProjects(nextProjects);
+      set({
+        savedProjects: nextProjects,
+        appView: 'editor',
+        currentProjectId: normalized.id,
+        projectName: normalized.name,
+        lastSavedAt: normalized.updatedAt,
+        isDirty: false,
+        editorMode: normalized.editorMode,
+        activeTab: normalized.editorMode === 'bathroom' ? 'bathroom' : 'room',
+        presetId: normalized.presetId,
+        dimensions: { ...normalized.dimensions },
+        materials: { ...normalized.materials },
+        curtain: { ...normalized.curtain },
+        lighting: { ...normalized.lighting },
+        furniture: normalized.furniture.map((item) => ({ ...item })),
+        bathroom: { ...normalized.bathroom },
+        selectedFurnitureId: null,
+        historyPast: [],
+        historyFuture: [],
+        isProjectsModalOpen: false,
+      });
+      get().pushToast({
+        title: `پروژه «${normalized.name}» وارد شد`,
+        description: 'تمام تنظیمات از فایل JSON بازیابی شدند.',
+        tone: 'success',
+      });
+      return { ok: true, project: normalized };
+    } catch {
+      return {
+        ok: false,
+        error: 'امکان خواندن فایل JSON وجود ندارد. لطفاً یک فایل خروجی معتبر رومورا انتخاب کنید.',
+      };
+    }
   },
 
   duplicateSavedProject: (projectId) => {

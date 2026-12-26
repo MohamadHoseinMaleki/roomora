@@ -36,9 +36,36 @@ export function RoomPanel() {
       <section>
         <SectionHeader
           title="ابعاد اتاق"
-          subtitle="مقادیر بر حسب متر — چیدمان به‌صورت خودکار هماهنگ می‌شود"
+          subtitle="تغییر با اسلایدر یا ورود عدد دقیق بر حسب متر"
         />
         <Card padding="md" className="space-y-4">
+          <div className="grid grid-cols-3 gap-1.5">
+            {[
+              { label: 'خواب ۳×۴', w: 3.4, l: 4.0, h: 2.8 },
+              { label: 'نشیمن ۴×۵', w: 4.8, l: 4.0, h: 2.85 },
+              { label: 'پذیرایی ۵×۶', w: 6.0, l: 4.8, h: 3.0 },
+            ].map((chip) => {
+              const matched =
+                Math.abs(dimensions.width - chip.w) < 0.05 &&
+                Math.abs(dimensions.length - chip.l) < 0.05;
+              return (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => setDimensions({ width: chip.w, length: chip.l, height: chip.h })}
+                  className={[
+                    'rounded-[var(--radius-sm)] border py-1.5 px-1 text-[10px] font-medium transition-colors',
+                    matched
+                      ? 'border-accent bg-accent-soft text-accent'
+                      : 'border-border bg-surface-subtle text-ink-secondary hover:text-ink',
+                  ].join(' ')}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
+          </div>
+
           <Slider
             label="عرض فضا (محور X)"
             value={dimensions.width}
@@ -66,6 +93,33 @@ export function RoomPanel() {
             valueLabel={formatMeters(dimensions.height)}
             onChange={(val) => setDimensions({ height: val })}
           />
+
+          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-border/70">
+            {[
+              { key: 'width' as const, label: 'عرض (م)', min: 2.4, max: 12, step: 0.1 },
+              { key: 'length' as const, label: 'طول (م)', min: 2.4, max: 12, step: 0.1 },
+              { key: 'height' as const, label: 'ارتفاع (م)', min: 2.4, max: 4.8, step: 0.05 },
+            ].map((field) => (
+              <label key={field.key} className="block space-y-1">
+                <span className="block text-[10px] text-ink-muted">{field.label}</span>
+                <input
+                  type="number"
+                  min={field.min}
+                  max={field.max}
+                  step={field.step}
+                  value={dimensions[field.key]}
+                  onChange={(e) => {
+                    const num = parseFloat(e.target.value);
+                    if (!Number.isNaN(num)) {
+                      setDimensions({ [field.key]: num });
+                    }
+                  }}
+                  dir="ltr"
+                  className="h-8 w-full rounded-[var(--radius-sm)] border border-border bg-surface-subtle px-2 text-center text-xs font-semibold text-ink tabular-nums focus:bg-surface focus:border-accent focus:outline-none"
+                />
+              </label>
+            ))}
+          </div>
         </Card>
       </section>
 

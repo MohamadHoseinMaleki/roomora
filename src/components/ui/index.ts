@@ -10,4 +10,6 @@ export * from './Modal';
 export * from './ToastContainer';
 export * from './EmptyState';
 export * from './LoadingState';
+export * from './ErrorState';
+export * from './SuccessBanner';
 export * from './SectionHeader';

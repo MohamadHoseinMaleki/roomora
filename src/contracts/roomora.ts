@@ -13,6 +13,7 @@ export type AppView = 'home' | 'editor';
 export type EditorTabId =
   | 'room'
   | 'materials'
+  | 'curtains'
   | 'furniture'
   | 'lighting'
   | 'bathroom';
@@ -20,6 +21,25 @@ export type EditorTabId =
 export type EditorMode = 'room' | 'bathroom';
 
 export type ViewportMode = 'schematic' | 'scene3d';
+
+export type ViewportStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+export type CurtainStyle =
+  | 'sheer_linen'
+  | 'double_layer'
+  | 'pleated_velvet'
+  | 'roman_blind';
+
+export type CurtainLengthStyle = 'floor' | 'sill';
+
+export interface CurtainConfig {
+  enabled: boolean;
+  colorId: string;
+  style: CurtainStyle;
+  /** 0 = fully closed, 100 = fully open. */
+  openPercent: number;
+  lengthStyle: CurtainLengthStyle;
+}
 
 export type RoomCategory =
   | 'living'
@@ -155,8 +175,10 @@ export interface PlacedFurnitureItem {
   /** Y-axis rotation in degrees (0..359). */
   rotation: number;
   color: string;
-  /** Optional visual override for future 3D props. */
+  /** Optional visual override for future 3D props (0.7 .. 1.4). */
   scale?: number;
+  /** Prevents accidental dragging inside schematic/3D viewport. */
+  locked?: boolean;
 }
 
 export interface LightingPreset {
@@ -213,6 +235,7 @@ export interface ProjectSnapshot {
   presetId: string;
   dimensions: RoomDimensions;
   materials: MaterialConfig;
+  curtain: CurtainConfig;
   lighting: LightingConfig;
   furniture: PlacedFurnitureItem[];
   bathroom: BathroomConfig;
@@ -235,13 +258,14 @@ export interface ToastMessage {
 }
 
 /**
- * Contract that the future Three.js / React Three Fiber `RoomScene` component
+ * Contract that Mostafa's Three.js / React Three Fiber `RoomScene` component
  * must implement to mount inside `ViewportHost`.
  */
 export interface RoomSceneSlotProps {
   editorMode: EditorMode;
   dimensions: RoomDimensions;
   materials: MaterialConfig;
+  curtain: CurtainConfig;
   lighting: LightingConfig;
   furniture: PlacedFurnitureItem[];
   bathroom: BathroomConfig;
@@ -276,6 +300,7 @@ export interface DesignHistoryState {
   presetId: string;
   dimensions: RoomDimensions;
   materials: MaterialConfig;
+  curtain: CurtainConfig;
   lighting: LightingConfig;
   furniture: PlacedFurnitureItem[];
   bathroom: BathroomConfig;

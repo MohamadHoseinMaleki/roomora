@@ -6,10 +6,12 @@ import { IconButton } from '../../components/ui';
 import { SidePanelNav, StatusBar, TopToolbar, ViewportHost } from '../../components/editor';
 import {
   BathroomPanel,
+  CurtainPanel,
   FurniturePanel,
   LightingPanel,
   MaterialPanel,
   RoomPanel,
+  SelectedObjectPanel,
 } from './panels';
 import { ExportModal, ProjectsModal } from './modals';
 
@@ -20,7 +22,11 @@ const TAB_META: Record<EditorTabId, { title: string; subtitle: string }> = {
   },
   materials: {
     title: 'متریال و رنگ‌ها',
-    subtitle: 'دیوار، بافت، کف‌پوش و پرده',
+    subtitle: 'دیوار، بافت، کف‌پوش و هماهنگی رنگ',
+  },
+  curtains: {
+    title: 'پرده و پنجره',
+    subtitle: 'مدل دوخت، قد، رنگ و میزان بازشو',
   },
   furniture: {
     title: 'مبلمان و دکوراتیو',
@@ -47,11 +53,14 @@ export function EditorWorkspace({
     setActiveTab,
     isPanelOpen,
     setPanelOpen,
+    isInspectorOpen,
+    setInspectorOpen,
     selectedFurnitureId,
     nudgeFurniture,
     rotateFurniture,
     removeFurniture,
     furniture,
+    saveProject,
     undo,
     redo,
   } = useRoomoraStore();
@@ -66,6 +75,12 @@ export function EditorWorkspace({
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT' ||
           target.isContentEditable);
+
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveProject();
+        return;
+      }
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -105,7 +120,7 @@ export function EditorWorkspace({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [furniture, nudgeFurniture, redo, removeFurniture, rotateFurniture, selectedFurnitureId, undo]);
+  }, [furniture, nudgeFurniture, redo, removeFurniture, rotateFurniture, saveProject, selectedFurnitureId, undo]);
 
   const renderPanelContent = () => {
     switch (activeTab) {
@@ -113,6 +128,8 @@ export function EditorWorkspace({
         return <RoomPanel />;
       case 'materials':
         return <MaterialPanel />;
+      case 'curtains':
+        return <CurtainPanel />;
       case 'furniture':
         return <FurniturePanel />;
       case 'lighting':
@@ -183,12 +200,39 @@ export function EditorWorkspace({
           </div>
         )}
 
-        {/* Expansive Center/Left Viewport Integration Area */}
+        {/* Expansive Center Viewport Integration Area */}
         <ViewportHost
           roomSceneComponent={roomSceneComponent}
           isSceneLoading={isSceneLoading}
           sceneError={sceneError}
         />
+
+        {/* Desktop Left-Side Dedicated Selected Object Inspector (RTL End edge) */}
+        {isInspectorOpen && (
+          <aside
+            aria-label="پنل مشخصات شیء انتخاب‌شده"
+            className="hidden lg:flex w-[276px] shrink-0 border-r border-border bg-surface flex-col min-h-0 z-20"
+          >
+            <div className="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-border shrink-0">
+              <div>
+                <h2 className="text-sm font-bold text-ink">مشخصات شیء</h2>
+                <p className="mt-0.5 text-[11px] text-ink-muted">
+                  موقعیت، چرخش، مقیاس و رنگ
+                </p>
+              </div>
+              <IconButton
+                label="بستن پنل مشخصات"
+                size="sm"
+                onClick={() => setInspectorOpen(false)}
+              >
+                <X className="h-4 w-4" />
+              </IconButton>
+            </div>
+            <div className="flex-1 overflow-y-auto custom-scrollbar p-4">
+              <SelectedObjectPanel />
+            </div>
+          </aside>
+        )}
       </div>
 
       <StatusBar is3DConnected={Boolean(roomSceneComponent)} />

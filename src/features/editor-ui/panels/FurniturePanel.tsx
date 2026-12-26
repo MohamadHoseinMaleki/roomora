@@ -262,9 +262,12 @@ export function FurniturePanel() {
                       style={{ backgroundColor: item.color }}
                     />
                     <div className="min-w-0">
-                      <p className="text-xs font-medium text-ink truncate">{item.label}</p>
+                      <p className="text-xs font-medium text-ink truncate">
+                        {item.label}
+                        {item.locked ? ' (قفل)' : ''}
+                      </p>
                       <p className="text-[10px] text-ink-muted tabular-nums">
-                        زاویه {formatDegrees(item.rotation)}
+                        زاویه {formatDegrees(item.rotation)} · مقیاس {toPersianDigits(Math.round((item.scale ?? 1) * 100))}٪
                       </p>
                     </div>
                   </div>

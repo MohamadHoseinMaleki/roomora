@@ -4,6 +4,8 @@ import {
   Download,
   FolderOpen,
   LayoutGrid,
+  PanelLeftClose,
+  PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
   Redo2,
@@ -23,6 +25,8 @@ export function TopToolbar() {
     setEditorMode,
     isPanelOpen,
     setPanelOpen,
+    isInspectorOpen,
+    setInspectorOpen,
     historyPast,
     historyFuture,
     undo,
@@ -186,6 +190,20 @@ export function TopToolbar() {
         >
           <span className="hidden sm:inline">خروجی تصویر</span>
         </Button>
+
+        <IconButton
+          label={isInspectorOpen ? 'بستن پنل مشخصات شیء' : 'باز کردن پنل مشخصات شیء'}
+          size="sm"
+          active={isInspectorOpen}
+          onClick={() => setInspectorOpen(!isInspectorOpen)}
+          className="hidden lg:inline-flex"
+        >
+          {isInspectorOpen ? (
+            <PanelLeftClose className="h-4 w-4" />
+          ) : (
+            <PanelLeftOpen className="h-4 w-4" />
+          )}
+        </IconButton>
 
         <IconButton
           label={isPanelOpen ? 'بستن پنل تنظیمات' : 'باز کردن پنل تنظیمات'}

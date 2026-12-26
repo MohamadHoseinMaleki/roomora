@@ -3,7 +3,7 @@ import { Download, FileJson, Image as ImageIcon, RefreshCw } from 'lucide-react'
 import type { ViewportExportHandler } from '../../../contracts';
 import { useRoomoraStore } from '../../../store';
 import { renderDesignSheetPng } from '../../../utils/exportCanvas';
-import { Badge, Button, LoadingState, Modal } from '../../../components/ui';
+import { Badge, Button, ErrorState, LoadingState, Modal, SuccessBanner } from '../../../components/ui';
 
 export interface ExportModalProps {
   /** Optional custom capture handler from the 3D WebGL engine. */
@@ -18,6 +18,7 @@ export function ExportModal({ exportViewportHandler }: ExportModalProps) {
     editorMode,
     dimensions,
     materials,
+    curtain,
     lighting,
     furniture,
     bathroom,
@@ -28,6 +29,7 @@ export function ExportModal({ exportViewportHandler }: ExportModalProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [downloadedSuccess, setDownloadedSuccess] = useState(false);
 
   const generatePreview = async () => {
     setIsGenerating(true);
@@ -63,10 +65,12 @@ export function ExportModal({ exportViewportHandler }: ExportModalProps) {
 
   useEffect(() => {
     if (isExportModalOpen) {
+      setDownloadedSuccess(false);
       void generatePreview();
     } else {
       setPreviewUrl(null);
       setErrorMsg(null);
+      setDownloadedSuccess(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isExportModalOpen]);
@@ -78,6 +82,7 @@ export function ExportModal({ exportViewportHandler }: ExportModalProps) {
     const safeName = projectName.trim().replace(/\s+/g, '-') || 'roomora-design';
     link.download = `${safeName}.png`;
     link.click();
+    setDownloadedSuccess(true);
     pushToast({
       title: 'تصویر PNG با موفقیت دانلود شد',
       tone: 'success',
@@ -93,6 +98,7 @@ export function ExportModal({ exportViewportHandler }: ExportModalProps) {
       presetId,
       dimensions,
       materials,
+      curtain,
       lighting,
       furniture,
       bathroom,
@@ -169,6 +175,13 @@ export function ExportModal({ exportViewportHandler }: ExportModalProps) {
           </Badge>
         </div>
 
+        {downloadedSuccess && (
+          <SuccessBanner
+            title="خروجی تصویر آماده و دانلود شد"
+            description="در صورت نیاز می‌توانید فایل پشتیبان JSON را نیز ذخیره کنید تا در موتور سه‌بعدی بازیابی شود."
+          />
+        )}
+
         <div className="relative overflow-hidden rounded-[var(--radius-lg)] border border-border bg-surface-subtle aspect-[16/10] flex items-center justify-center">
           {isGenerating ? (
             <LoadingState
@@ -176,7 +189,22 @@ export function ExportModal({ exportViewportHandler }: ExportModalProps) {
               description="اطلاعات ابعاد، رنگ‌ها و چیدمان در تصویر اعمال می‌شوند."
             />
           ) : errorMsg ? (
-            <p className="text-xs text-danger px-4 text-center">{errorMsg}</p>
+            <div className="p-5 w-full max-w-md">
+              <ErrorState
+                compact
+                title="خطا در تولید خروجی تصویر"
+                description={errorMsg}
+                action={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void generatePreview()}
+                  >
+                    تلاش دوباره
+                  </Button>
+                }
+              />
+            </div>
           ) : previewUrl ? (
             <img
               src={previewUrl}
