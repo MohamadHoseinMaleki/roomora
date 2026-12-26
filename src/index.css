@@ -133,3 +133,18 @@ canvas {
   display: block;
   touch-action: none;
 }
+
+/* Kit motion utilities (Task 018 S4 port) — used by Modal/ToastContainer */
+@keyframes roomora-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes roomora-modal-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.animate-fade-up { animation: roomora-fade-up 0.25s ease-out both; }
+.animate-modal-in { animation: roomora-modal-in 0.2s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up, .animate-modal-in { animation: none; }
+}

@@ -22,7 +22,8 @@ import {
   floorMaterialDef,
 } from '@/data/materials';
 import type { RoomKind } from '@/store/types';
-import { ColorSwatches, MaterialChips, Section, SegButtons, SliderRow, Toggle } from '../ui';
+import { faNum } from '@/lib/utils';
+import { ColorSwatches, MaterialChips, Section, SegmentedControl, Slider, Toggle } from '../ui';
 
 const KIND_ICONS: Record<RoomKind, React.ReactNode> = {
   living: <Sofa size={15} />,
@@ -69,38 +70,40 @@ export function RoomPanel() {
 
       <Section title="نوع فضا و ابعاد اتاق" icon={<Ruler size={16} />}>
         <div className="mb-4">
-          <SegButtons
+          <SegmentedControl
+            ariaLabel="نوع فضا"
+            fullWidth
             options={[
-              { id: 'living', label: 'پذیرایی', icon: KIND_ICONS.living },
-              { id: 'bedroom', label: 'خواب', icon: KIND_ICONS.bedroom },
-              { id: 'bathroom', label: 'حمام', icon: KIND_ICONS.bathroom },
+              { value: 'living', label: 'پذیرایی', icon: KIND_ICONS.living },
+              { value: 'bedroom', label: 'خواب', icon: KIND_ICONS.bedroom },
+              { value: 'bathroom', label: 'حمام', icon: KIND_ICONS.bathroom },
             ]}
             value={project.kind}
             onChange={(id) => setKind(id as RoomKind)}
           />
         </div>
-        <SliderRow
+        <Slider
           label="عرض اتاق"
-          unit="متر"
           value={dims.width}
+          valueLabel={`${faNum(dims.width, 2)} متر`}
           min={DIM_LIMITS.width[0]}
           max={DIM_LIMITS.width[1]}
           step={0.1}
           onChange={(v) => setDimensions({ width: v })}
         />
-        <SliderRow
+        <Slider
           label="عمق اتاق"
-          unit="متر"
           value={dims.depth}
+          valueLabel={`${faNum(dims.depth, 2)} متر`}
           min={DIM_LIMITS.depth[0]}
           max={DIM_LIMITS.depth[1]}
           step={0.1}
           onChange={(v) => setDimensions({ depth: v })}
         />
-        <SliderRow
+        <Slider
           label="ارتفاع سقف"
-          unit="متر"
           value={dims.height}
+          valueLabel={`${faNum(dims.height, 2)} متر`}
           min={DIM_LIMITS.height[0]}
           max={DIM_LIMITS.height[1]}
           step={0.1}
@@ -143,15 +146,16 @@ export function RoomPanel() {
             <div className="mb-3">
               <ColorSwatches colors={CURTAIN_COLORS} value={curtain.color} onChange={(c) => setCurtain({ color: c })} />
             </div>
-            <SliderRow
+            <Slider
               label="باز بودن پرده"
               value={curtain.open}
+              valueLabel={faNum(curtain.open, 2)}
+              helperText="۰ = کاملاً بسته • ۱ = کاملاً باز"
               min={0}
               max={1}
               step={0.05}
               onChange={(v) => setCurtain({ open: v })}
             />
-            <p className="text-[10px] text-inkWarm-secondary">۰ = کاملاً بسته • ۱ = کاملاً باز</p>
           </div>
         )}
       </Section>

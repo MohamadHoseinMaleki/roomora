@@ -18,7 +18,7 @@ import { getStorageStatus, subscribeStorageStatus } from '@/store/persistence/pr
 import { reportError, safeJsonParse } from '@/lib/errors';
 import { downloadText, faDate, faDigits } from '@/lib/utils';
 import { AlertTriangle } from 'lucide-react';
-import { ActionButton, Section } from '../ui';
+import { Button, Section } from '../ui';
 
 export function ProjectPanel() {
   const project = useRoomoraStore((s) => s.project);
@@ -128,18 +128,18 @@ export function ProjectPanel() {
           </p>
         )}
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <ActionButton variant="primary" onClick={handleExportImage}>
+          <Button variant="primary" size="sm" fullWidth onClick={handleExportImage}>
             <Camera size={15} /> خروجی تصویر
-          </ActionButton>
-          <ActionButton onClick={handleExportJSON}>
+          </Button>
+          <Button variant="secondary" size="sm" fullWidth onClick={handleExportJSON}>
             <Download size={15} /> خروجی JSON
-          </ActionButton>
-          <ActionButton onClick={() => fileRef.current?.click()}>
+          </Button>
+          <Button variant="secondary" size="sm" fullWidth onClick={() => fileRef.current?.click()}>
             <FolderOpen size={15} /> ورود پروژه
-          </ActionButton>
-          <ActionButton onClick={handleReset} variant="danger">
+          </Button>
+          <Button variant="danger" size="sm" fullWidth onClick={handleReset}>
             <Trash2 size={15} /> پروژه جدید
-          </ActionButton>
+          </Button>
         </div>
         <input
           ref={fileRef}

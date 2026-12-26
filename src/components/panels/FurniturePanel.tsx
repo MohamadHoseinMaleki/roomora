@@ -28,7 +28,7 @@ import { FURNITURE, FURNITURE_LIST, FURNITURE_CATEGORIES } from '@/data/furnitur
 import { assetCatalogEntry } from '@/data/assetCatalogAdapter';
 import type { FurnitureType } from '@/store/types';
 import { faDigits, faNum } from '@/lib/utils';
-import { Section, SliderRow } from '../ui';
+import { Section, Slider } from '../ui';
 
 export const FURNITURE_ICONS: Record<FurnitureType, ReactNode> = {
   sofa: <Sofa size={19} />,
@@ -77,36 +77,37 @@ function SelectedEditor() {
 
   return (
     <Section title={`ویرایش: ${def.label}`} icon={FURNITURE_ICONS[item.type]}>
-      <SliderRow
+      <Slider
         label="موقعیت افقی (چپ/راست)"
-        unit="متر"
         value={item.position[0]}
+        valueLabel={`${faNum(item.position[0], 2)} متر`}
         min={-dims.width / 2 + 0.3}
         max={dims.width / 2 - 0.3}
         step={0.05}
         onChange={(v) => updateItem(item.id, { position: [v, item.position[1], item.position[2]] })}
       />
-      <SliderRow
+      <Slider
         label="موقعیت عمقی (جلو/عقب)"
-        unit="متر"
         value={item.position[2]}
+        valueLabel={`${faNum(item.position[2], 2)} متر`}
         min={-dims.depth / 2 + 0.3}
         max={dims.depth / 2 - 0.3}
         step={0.05}
         onChange={(v) => updateItem(item.id, { position: [item.position[0], item.position[1], v] })}
       />
-      <SliderRow
+      <Slider
         label="چرخش"
-        unit="درجه"
         value={Math.round(degDisplay)}
+        valueLabel={`${faNum(Math.round(degDisplay), 0)} درجه`}
         min={0}
         max={360}
         step={5}
         onChange={(v) => updateItem(item.id, { rotationY: (v * Math.PI) / 180 })}
       />
-      <SliderRow
+      <Slider
         label="اندازه"
         value={item.scale}
+        valueLabel={faNum(item.scale, 2)}
         min={0.5}
         max={1.9}
         step={0.05}
