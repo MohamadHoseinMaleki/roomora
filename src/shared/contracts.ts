@@ -153,8 +153,21 @@ export interface AssetModelSource {
   kind: 'procedural' | 'gltf';
   /** required for kind:'gltf' — path served from public/ (e.g. '/models/sofa.glb') */
   url?: string;
-  /** e.g. licence/author note for redistributed assets ('CC0 — Kenney') */
+  /** SPDX-style licence note for redistributed assets ('CC0-1.0 — Kenney') */
   license?: string;
+  /** verbatim credit line when attribution is required (e.g. CC BY 4.0) */
+  licenseAttribution?: string;
+  /**
+   * Which measured GLB bbox dimension the engine fits to the canonical
+   * footprint (uniform scale; 'height' = Y, 'width' = X). Source data:
+   * Task 012 catalog `fitBy`. Axis caution: that catalog's sizeMeters are
+   * [width, depth, height] — never copy tuple order into our [W,H,D].
+   */
+  fitBy?: 'height' | 'width';
+  /** GLB material names tinted with the item colour (others keep authored colour) */
+  tintMaterials?: string[];
+  /** extra Y rotation (radians) correcting the source model's forward axis */
+  rotationOffsetY?: number;
 }
 
 export interface AssetCatalogEntry {

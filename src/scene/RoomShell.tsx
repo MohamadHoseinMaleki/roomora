@@ -412,23 +412,26 @@ function BathroomZone({
       )}
 
       {/* Fixtures (auto-placed; catalog items remain available too) */}
+      {/* Fixture offsets sized to the catalog footprints (Task 016): the
+          rotated tub is 1.6 m long, so its centre sits 0.86 m from the zone
+          back edge; sink/toilet share the right column clear of the tub. */}
       {bathroom.hasBathtub && (
-        <group position={[-zoneW / 2 + 0.45, 0, -zoneD / 2 + 0.45]} rotation={[0, Math.PI / 2, 0]}>
+        <group position={[-zoneW / 2 + 0.38, 0, -zoneD / 2 + 0.86]} rotation={[0, Math.PI / 2, 0]}>
           <FurnitureModel type="bathtub" />
         </group>
       )}
       {bathroom.hasSink && (
-        <group position={[zoneW / 2 - 0.45, 0, -zoneD / 2 + 0.3]}>
+        <group position={[zoneW / 2 - 0.3, 0, -zoneD / 2 + 0.3]}>
           <FurnitureModel type="sink" />
         </group>
       )}
       {bathroom.hasMirror && bathroom.hasSink && (
-        <group position={[zoneW / 2 - 0.45, 1.15, -zoneD / 2 + 0.06]}>
+        <group position={[zoneW / 2 - 0.3, 1.15, -zoneD / 2 + 0.06]}>
           <FurnitureModel type="mirror" />
         </group>
       )}
       {bathroom.hasToilet && (
-        <group position={[zoneW / 2 - 0.45, 0, -zoneD / 2 + 1.05]}>
+        <group position={[zoneW / 2 - 0.3, 0, -zoneD / 2 + 1.35]}>
           <FurnitureModel type="toilet" />
         </group>
       )}

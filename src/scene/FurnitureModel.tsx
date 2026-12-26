@@ -1,7 +1,10 @@
-import { memo } from 'react';
+import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { FurnitureType, Vec3 } from '@/store/types';
+import type { AssetCatalogEntry } from '@/shared/contracts';
 import { FURNITURE } from '@/data/furniture';
+import { assetCatalogEntry } from '@/data/assetCatalogAdapter';
 import { shade } from './textures';
 
 // ---------------------------------------------------------------------------
@@ -74,8 +77,8 @@ interface Props {
   color?: string;
 }
 
-/** Stylized low-poly model for every catalog item. */
-export const FurnitureModel = memo(function FurnitureModel({ type, color }: Props) {
+/** Stylized low-poly procedural model (fallback for every catalog item). */
+const ProceduralFurnitureModel = memo(function ProceduralFurnitureModel({ type, color }: Props) {
   const def = FURNITURE[type];
   const c = color ?? def.color;
   const cL = shade(c, 0.06);
@@ -391,3 +394,128 @@ export const FurnitureModel = memo(function FurnitureModel({ type, color }: Prop
   }
 });
 
+
+// ---------------------------------------------------------------------------
+// GLB loading (Task 016 / S2). Registered assets (catalog model.kind='gltf')
+// render their GLB fitted to the canonical footprint; while loading (or
+// on any load failure) the procedural model below stays visible, so the
+// room always stays usable. GLTF scenes are cached per URL and cloned per
+// item, tint
+// materials are cloned + recoloured, others keep their authored colours.
+// ---------------------------------------------------------------------------
+
+// Session cache: concurrent items of the same type share one load. A failed
+// load resolves to null (never rejects — no unhandled rejections leak to
+// the page) and evicts itself so a later mount may retry.
+const gltfSceneCache = new Map<string, Promise<THREE.Object3D | null>>();
+
+function loadGLTFScene(url: string): Promise<THREE.Object3D | null> {
+  let pending = gltfSceneCache.get(url);
+  if (!pending) {
+    pending = new GLTFLoader()
+      .loadAsync(url)
+      .then((gltf: GLTF) => gltf.scene)
+      .catch(() => {
+        gltfSceneCache.delete(url);
+        return null;
+      });
+    gltfSceneCache.set(url, pending);
+  }
+  return pending;
+}
+
+interface GLBModelProps {
+  url: string;
+  entry: AssetCatalogEntry;
+  color?: string;
+  /** shown while the GLB loads and forever if loading fails */
+  fallback: ReactNode;
+}
+
+const GLBModel = memo(function GLBModel({ url, entry, color, fallback }: GLBModelProps) {
+  const [sourceScene, setSourceScene] = useState<THREE.Object3D | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    loadGLTFScene(url).then((scene) => {
+      if (alive) setSourceScene(scene);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [url]);
+
+  const prepared = useMemo(() => {
+    if (!sourceScene) return null;
+    const obj = sourceScene.clone(true);
+    const tintNames = new Set((entry.model.tintMaterials ?? []).map((n) => n.toLowerCase()));
+    const tintColor = new THREE.Color(color ?? entry.defaultColor);
+    obj.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      const source = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      const mapped = source.map((m) => {
+        const clone = m.clone();
+        if (tintNames.has(clone.name.toLowerCase()) && 'color' in clone) {
+          (clone as THREE.MeshStandardMaterial).color.copy(tintColor);
+        }
+        return clone;
+      });
+      mesh.material = Array.isArray(mesh.material) ? mapped : mapped[0];
+    });
+    // Centre on footprint, floor at y=0 (source convention), then fit the
+    // fitBy dimension to the canonical footprint with a uniform scale.
+    const box = new THREE.Box3().setFromObject(obj);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    obj.position.set(-center.x, -box.min.y, -center.z);
+    const fitByWidth = entry.model.fitBy === 'width';
+    const target = fitByWidth ? entry.footprint.width : entry.footprint.height;
+    const measured = fitByWidth ? size.x : size.y;
+    const fitScale = measured > 0 ? target / measured : 1;
+    return { obj, fitScale };
+  }, [sourceScene, color, entry]);
+
+  useEffect(
+    () => () => {
+      if (!prepared) return;
+      prepared.obj.traverse((child) => {
+        const mesh = child as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((m) => m.dispose());
+      });
+    },
+    [prepared],
+  );
+
+  if (!prepared) return fallback;
+  return (
+    <group scale={prepared.fitScale} rotation-y={entry.model.rotationOffsetY ?? 0}>
+      <primitive object={prepared.obj} />
+    </group>
+  );
+});
+
+/**
+ * Catalog model entry point: GLB when the asset catalog registers one and
+ * the file actually loaded; procedural while loading and on any failure.
+ * Item scale/rotation from the store group applies on top unchanged, so
+ * bounds clamping keeps canonical semantics.
+ */
+export const FurnitureModel = memo(function FurnitureModel({ type, color }: Props) {
+  const entry = assetCatalogEntry(type);
+  const model = entry?.model;
+  if (entry && model?.kind === 'gltf' && model.url) {
+    return (
+      <GLBModel
+        url={model.url}
+        entry={entry}
+        color={color}
+        fallback={<ProceduralFurnitureModel type={type} color={color} />}
+      />
+    );
+  }
+  return <ProceduralFurnitureModel type={type} color={color} />;
+});

@@ -1,0 +1,8 @@
+Low Poly Wardrobe by vinish.dev
+Source: https://vinish.dev/free-3d-models/low-poly-furniture
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+License deed: https://creativecommons.org/licenses/by/4.0/
+
+Used as-is (renamed to wardrobe.glb) in the Roomora asset catalog
+(src/data/assetCatalog.ts, license record VIN... CC-BY-4.0).
+Credit: "Low Poly Wardrobe" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0

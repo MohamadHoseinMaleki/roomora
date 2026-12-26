@@ -25,6 +25,7 @@ import {
 import { useRoomoraStore } from '@/store/useRoomoraStore';
 import { useSelectedItem } from '@/store/selectors';
 import { FURNITURE, FURNITURE_LIST, FURNITURE_CATEGORIES } from '@/data/furniture';
+import { assetCatalogEntry } from '@/data/assetCatalogAdapter';
 import type { FurnitureType } from '@/store/types';
 import { faDigits, faNum } from '@/lib/utils';
 import { Section, SliderRow } from '../ui';
@@ -180,13 +181,23 @@ export function FurniturePanel() {
               <div key={cat.id}>
                 <h4 className="mb-2 text-xs font-bold text-slate-400">{cat.label}</h4>
                 <div className="grid grid-cols-3 gap-2">
-                  {items.map((def) => (
+                  {items.map((def) => {
+                    // Licence surfacing (Task 016): GLB items show their model
+                    // source; CC BY items carry the full required credit.
+                    const model = assetCatalogEntry(def.type)?.model;
+                    const modelHint =
+                      model?.kind === 'gltf'
+                        ? model.licenseAttribution
+                          ? `مدل سه‌بعدی — ${model.licenseAttribution}`
+                          : 'مدل سه‌بعدی (GLB)'
+                        : 'مدل رویه‌ای';
+                    return (
                     <button
                       key={def.type}
                       type="button"
                       onClick={() => addFurniture(def.type)}
                       className="group flex flex-col items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] px-1.5 py-2.5 transition hover:border-orange-400/60 hover:bg-orange-500/10"
-                      title={`${def.label} — ${faNum(def.size[0], 1)}×${faNum(def.size[2], 1)} متر`}
+                      title={`${def.label} — ${faNum(def.size[0], 1)}×${faNum(def.size[2], 1)} متر — ${modelHint}`}
                     >
                       <span className="text-slate-300 transition group-hover:text-orange-300">
                         {FURNITURE_ICONS[def.type]}
@@ -198,7 +209,8 @@ export function FurniturePanel() {
                         {faNum(def.size[0], 1)}×{faNum(def.size[2], 1)}
                       </span>
                     </button>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             );
