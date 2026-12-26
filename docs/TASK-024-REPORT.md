@@ -93,3 +93,43 @@ PNG export, moh adapter.
 
 ⏸ **STOP** — Commit A complete, pushed, awaiting PM review/approval before
 Commit B (library actions + ProjectsModal UI). No merge to `main`.
+
+---
+
+## Post-review hardening fix (PM-requested, independent commit)
+
+Two mandatory corrections, one commit on this branch, Commit B still not
+started:
+
+1. **Failed migration verification now blocks v2 writes.** New
+   `migrationUnverified` gate: when v1→v2 verification fails, `writeLibrary`
+   refuses every v2 write and `saveActiveProject` persists through the safe
+   v1 envelope writer instead (in-memory library stays in sync; the next
+   boot retries migration from the latest v1 snapshot). The Persian notice
+   «مهاجرت داده‌های قبلی تأیید نشد؛ ذخیره روی مسیر امن قبلی (v1) انجام
+   می‌شود.» stays visible in ProjectsModal across successful v1 saves.
+2. **Backup-before-overwrite is now validated and gating.** The previous
+   payload must pass full validation (envelope structure + schema version 2
+   + ≥1 project surviving `normalizeProject` — not just `JSON.parse`) and
+   must be written to `.backup` and re-read byte-identical; otherwise the
+   primary overwrite is **aborted** with the primary bytes untouched. An
+   invalid previous payload (e.g. quarantined corruption) never replaces
+   the backup slot: recovery writes proceed while the healthy backup is
+   preserved verbatim.
+
+Regression tests added (4): migration-verification failure → v2 untouched +
+v1 receives saves + notice persists; backup-write failure → primary and
+backup slots byte-identical, save returns `false`; backup-recovery save →
+corrupt primary replaced, healthy backup preserved; content-invalid primary
+(parses, zero salvageable projects) → backup slot preserved.
+
+Browser proofs (`docs/task-024-assets/04…06`): tampered-write migration →
+v1 path + banner (screenshot 04); simulated quota on the backup key →
+primary name unchanged + banner (05); corrupt-primary + healthy-backup boot
+→ renamed save replaces primary, backup byte-identical (06). 0 page errors
+in all scenarios.
+
+Gates after fix: typecheck ✅ · tests **75/75** (71 + 4 regression) ✅ ·
+lint 0 errors/1 accepted warning ✅ · build ✅.
+
+⏸ **STOP again** — awaiting final PM approval before Commit B. No merge.

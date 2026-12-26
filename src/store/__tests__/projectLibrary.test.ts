@@ -345,3 +345,123 @@ describe('backup rotation', () => {
     expect(readV2Envelope().projects[0].name).toBe('نسخه دو');
   });
 });
+
+// Post-review hardening (PM, Task 024 fix commit): migration-verification
+// gating + validated backup-before-overwrite with abort-on-failure.
+describe('post-review hardening', () => {
+  function tamperingLibraryAdapter(): LibraryStorageAdapter & { map: Map<string, string> } {
+    const map = new Map<string, string>();
+    return {
+      map,
+      persistent: false,
+      get: (k) => map.get(k) ?? null,
+      // Simulates a faulty/clobbered write layer for the primary key only.
+      set: (k, v) => {
+        map.set(k, k === LIBRARY_KEY ? '{"tampered":true}' : v);
+      },
+      remove: (k) => {
+        map.delete(k);
+      },
+      keys: () => [...map.keys()],
+    };
+  }
+
+  it('migration verification failure blocks v2 writes and saves via the safe v1 path', () => {
+    const tamper = tamperingLibraryAdapter();
+    setLibraryStorageAdapter(tamper);
+    seedV1Envelope(makeProject({ id: 'mig', name: 'قبل از مهاجرت' }));
+
+    // Migrated project is usable in memory, but the failure is reported.
+    const active = loadActiveProject();
+    expect(active.name).toBe('قبل از مهاجرت');
+    expect(getStorageStatus().lastError).toContain('مهاجرت');
+    const tamperedRaw = tamper.get(LIBRARY_KEY);
+    expect(tamperedRaw).toBe('{"tampered":true}');
+
+    // Autosave must NOT write v2 again — it persists through the v1 writer.
+    expect(saveActiveProject({ ...active, name: 'ویرایش پس از خطا' })).toBe(true);
+    expect(tamper.get(LIBRARY_KEY)).toBe(tamperedRaw);
+    const v1env = JSON.parse(getProjectStorageAdapter().read() as string);
+    expect(v1env.version).toBe(1);
+    expect(v1env.project.name).toBe('ویرایش پس از خطا');
+    // The migration notice survives the successful v1 save.
+    expect(getStorageStatus().lastError).toContain('مهاجرت');
+
+    // Other library writes are likewise refused on the v2 key.
+    expect(renameLibraryProject(active.id, 'نام تازه')).toBe(false);
+    expect(tamper.get(LIBRARY_KEY)).toBe(tamperedRaw);
+  });
+
+  it('backup-write failure aborts the primary overwrite and preserves the last good version', () => {
+    const failing = memoryLibraryAdapter();
+    const honestSet = failing.set;
+    failing.set = (k, v) => {
+      if (k === LIBRARY_BACKUP_KEY) throw new Error('quota exceeded (simulated)');
+      honestSet(k, v);
+    };
+    setLibraryStorageAdapter(failing);
+    lib = failing;
+
+    const good = makeProject({ id: 'bk', name: 'نسخه سالم' });
+    const goodRaw = seedV2([good], 'bk');
+    const olderBackup = JSON.stringify({
+      version: 2,
+      savedAt: 1,
+      activeProjectId: 'bk',
+      projects: [makeProject({ id: 'bk', name: 'قدیمی‌تر' })],
+    });
+    failing.map.set(LIBRARY_BACKUP_KEY, olderBackup);
+
+    const active = loadActiveProject();
+    expect(active.name).toBe('نسخه سالم');
+
+    // Backup cannot be created → overwrite aborted, primary + backup intact.
+    expect(saveActiveProject({ ...active, name: 'نسخه جدید' })).toBe(false);
+    expect(failing.get(LIBRARY_KEY)).toBe(goodRaw);
+    expect(failing.get(LIBRARY_BACKUP_KEY)).toBe(olderBackup);
+    expect(getStorageStatus().lastError).toBeTruthy();
+  });
+
+  it('recovery from backup: saving replaces the corrupt primary WITHOUT clobbering the healthy backup', () => {
+    const backupProject = makeProject({ id: 'bak', name: 'پشتیبان سالم' });
+    const backupRaw = JSON.stringify({
+      version: 2,
+      savedAt: 1,
+      activeProjectId: 'bak',
+      projects: [backupProject],
+    });
+    lib.set(LIBRARY_BACKUP_KEY, backupRaw);
+    lib.set(LIBRARY_KEY, '{خراب');
+
+    const active = loadActiveProject();
+    expect(active.name).toBe('پشتیبان سالم');
+
+    expect(saveActiveProject({ ...active, name: 'بازیابی و ذخیره' })).toBe(true);
+    // The healthy backup slot was NOT overwritten with the corrupt bytes…
+    expect(lib.get(LIBRARY_BACKUP_KEY)).toBe(backupRaw);
+    // …while the primary now holds the recovered, edited state.
+    expect(readV2Envelope().projects[0].name).toBe('بازیابی و ذخیره');
+  });
+
+  it('content-invalid primary (parses, zero salvageable projects) never overwrites the backup slot', () => {
+    const backupProject = makeProject({ id: 'bak2', name: 'پشتیبان دوم' });
+    const backupRaw = JSON.stringify({
+      version: 2,
+      savedAt: 1,
+      activeProjectId: 'bak2',
+      projects: [backupProject],
+    });
+    lib.set(LIBRARY_BACKUP_KEY, backupRaw);
+    // Valid JSON + version 2 envelope, but no project survives normalisation:
+    lib.set(
+      LIBRARY_KEY,
+      JSON.stringify({ version: 2, savedAt: 1, activeProjectId: 'x', projects: [{ junk: true }] }),
+    );
+
+    const active = loadActiveProject();
+    expect(active.name).toBe('پشتیبان دوم');
+    expect(saveActiveProject({ ...active, name: 'ذخیره دوم' })).toBe(true);
+    expect(lib.get(LIBRARY_BACKUP_KEY)).toBe(backupRaw);
+    expect(readV2Envelope().projects[0].name).toBe('ذخیره دوم');
+  });
+});

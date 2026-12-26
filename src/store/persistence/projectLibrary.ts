@@ -6,6 +6,7 @@ import { normalizeProject } from '../validation';
 import {
   getProjectStorageAdapter,
   reportStorageStatus,
+  saveStoredProject,
   unwrapStored,
 } from './projectStorage';
 
@@ -20,11 +21,18 @@ import {
 // Payloads are canonical DesignProject shapes — unchanged contracts; every
 // read goes through the central `normalizeProject` gate exactly like v1.
 //
-// Safety policy (PM-approved D1–D6):
+// Safety policy (PM-approved D1–D6 + post-review hardening, Task 024 fix):
 //  - Migration v1→v2 is non-destructive and verified (re-read + normalise +
-//    id/name check); the v1 key is left byte-identical.
+//    id/name check); the v1 key is left byte-identical. If verification
+//    FAILS, v2 writes are blocked (`migrationUnverified`): autosave falls
+//    back to the safe v1 envelope writer until a later boot migrates cleanly.
 //  - Before every v2 overwrite, the previous payload is copied to
-//    `roomora-projects-v2.backup` (last-good slot) when it parses.
+//    `roomora-projects-v2.backup` (last-good slot) — but only after FULL
+//    validation (structure + version 2 + ≥1 normalisable project; a bare
+//    JSON parse is not enough). If that backup cannot be written and
+//    re-read intact, the overwrite is ABORTED and the primary bytes stay.
+//    An invalid previous payload never replaces the backup slot either
+//    (recovery overwrites proceed while the healthy backup is preserved).
 //  - Corrupt v2 payloads are QUARANTINED to `roomora-projects-v2.corrupt-<ts>`
 //    (never silently overwritten) and loading falls back:
 //    v2 → v2 backup → v1 migration source → default project.
@@ -114,6 +122,15 @@ let cache: ProjectLibraryState | null = null;
 /** True when stored data is from a newer schema: saves are refused. */
 let readOnlyFutureVersion = false;
 /**
+ * True when a v1→v2 migration ran but its verification failed. While set,
+ * v2 writes are blocked and the active project saves through the safe v1
+ * envelope writer instead (see `saveActiveProject`). Reset on next boot.
+ */
+let migrationUnverified = false;
+
+const MIGRATION_UNVERIFIED_ERROR =
+  'مهاجرت داده‌های قبلی تأیید نشد؛ ذخیره روی مسیر امن قبلی (v1) انجام می‌شود.';
+/**
  * Set when a corrupt payload was quarantined during the current load. The
  * recovery notice is (re-)asserted by `finishLoad` AFTER any fallback writes
  * (which otherwise clear `lastError` on success) so the user actually sees
@@ -125,6 +142,7 @@ let pendingCorruptionNotice = false;
 export function resetLibraryCache(): void {
   cache = null;
   readOnlyFutureVersion = false;
+  migrationUnverified = false;
   pendingCorruptionNotice = false;
 }
 
@@ -203,8 +221,28 @@ function safeGet(key: string): string | null {
 }
 
 /**
- * Write the library envelope. Before overwriting, the previous payload (when
- * it still parses) is preserved in the backup slot. Returns success.
+ * Is this raw payload a trustworthy last-good state worth snapshotting into
+ * the backup slot? Full validation — envelope shape, schema version 2, and
+ * at least one project that survives the central `normalizeProject` gate.
+ * (A bare JSON.parse is NOT sufficient.)
+ */
+function isTrustworthyLibraryPayload(rawText: string): boolean {
+  try {
+    const { entries } = unwrapLibrary(rawText);
+    return normalizeEntries(entries).length > 0;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Write the library envelope. Before overwriting a VALID previous payload,
+ * that payload must land intact in the backup slot (written + re-read
+ * byte-identical); if the backup cannot be made trustworthy, the overwrite
+ * is aborted and the primary bytes are left untouched. An INVALID previous
+ * payload (e.g. the corrupt bytes quarantined at load) never replaces the
+ * backup slot — recovery writes proceed and the healthy backup survives.
+ * Returns success.
  */
 function writeLibrary(state: ProjectLibraryState): boolean {
   if (readOnlyFutureVersion) {
@@ -213,14 +251,31 @@ function writeLibrary(state: ProjectLibraryState): boolean {
     });
     return false;
   }
+  if (migrationUnverified) {
+    reportStorageStatus({ lastError: MIGRATION_UNVERIFIED_ERROR });
+    return false;
+  }
   try {
     const previous = safeGet(LIBRARY_KEY);
-    if (previous !== null && safeJsonParse(previous).ok) {
+    if (previous !== null && isTrustworthyLibraryPayload(previous)) {
       try {
         libraryAdapter.set(LIBRARY_BACKUP_KEY, previous);
       } catch (cause) {
-        // Backup failure must not block the primary write, but it is reported.
         reportError(cause, 'library-backup-write');
+        reportStorageStatus({
+          lastError: 'ساخت نسخه پشتیبان ممکن نشد؛ برای حفظ داده فعلی، ذخیره انجام نشد.',
+        });
+        return false;
+      }
+      if (safeGet(LIBRARY_BACKUP_KEY) !== previous) {
+        reportError(
+          new RoomoraError('storage-backup-verify', 'نسخه پشتیبان پس از نوشتن سالم نیست.'),
+          'library-backup-write',
+        );
+        reportStorageStatus({
+          lastError: 'ساخت نسخه پشتیبان ممکن نشد؛ برای حفظ داده فعلی، ذخیره انجام نشد.',
+        });
+        return false;
       }
     }
     libraryAdapter.set(LIBRARY_KEY, serializeLibrary(state));
@@ -295,8 +350,9 @@ function readV1Project(): DesignProject | null {
 /**
  * Migrate the v1 single project into a fresh v2 library: write, then verify
  * by re-reading + normalising + id/name comparison. The v1 key is left
- * byte-identical. Returns the migrated project (in-memory state is kept even
- * if verification fails — the failure is reported, nothing is destroyed).
+ * byte-identical. On verification failure the migrated project is still
+ * returned for this session, but `migrationUnverified` blocks further v2
+ * writes — the active project saves through the v1 writer instead.
  */
 function migrateFromV1(): ProjectLibraryState | null {
   const project = readV1Project();
@@ -317,13 +373,14 @@ function migrateFromV1(): ProjectLibraryState | null {
     }
   }
   if (!verified) {
+    // Block all further v2 writes this session: `saveActiveProject` falls
+    // back to the safe v1 writer until a later boot migrates cleanly.
+    migrationUnverified = true;
     reportError(
       new RoomoraError('storage-migrate-verify', 'راستی‌آزمایی مهاجرت داده انجام نشد.'),
       'library-migrate',
     );
-    reportStorageStatus({
-      lastError: 'مهاجرت داده‌های قبلی کامل تأیید نشد؛ داده قبلی دست‌نخورده باقی ماند.',
-    });
+    reportStorageStatus({ lastError: MIGRATION_UNVERIFIED_ERROR });
   }
   return state;
 }
@@ -450,6 +507,14 @@ export function saveActiveProject(project: DesignProject): boolean {
       : [...state.projects, project],
   };
   cache = next;
+  if (migrationUnverified) {
+    // Safe path: persist through the proven v1 envelope writer and keep the
+    // migration notice visible. The next boot retries migration from the
+    // (now latest) v1 snapshot.
+    const ok = saveStoredProject(project);
+    if (ok) reportStorageStatus({ lastError: MIGRATION_UNVERIFIED_ERROR });
+    return ok;
+  }
   return writeLibrary(next);
 }
 
