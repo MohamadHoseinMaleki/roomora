@@ -5,12 +5,18 @@ export interface FurnitureCatalogEntry {
   labelFa: string;
   defaultColor: string;
   footprint: FurnitureFootprint;
+  /**
+   * Optional GLB/GLTF asset URL. When set, the furniture layer renders the
+   * loaded model instead of the procedural primitive; the store, selection
+   * and TransformControls wiring are unchanged because they operate on the
+   * wrapper Object3D.
+   */
+  modelUrl?: string;
 }
 
 /**
- * Temporary primitive-based furniture. When GLB assets land, each entry
- * gains a `modelUrl` and FurnitureItem swaps the primitive group for a
- * <primitive object={gltf.scene}> — the store / interaction code is unchanged.
+ * Primitive-based furniture for now; entries may set `modelUrl` to plug in
+ * GLB assets without touching interaction code.
  */
 export const FURNITURE_CATALOG: FurnitureCatalogEntry[] = [
   { type: 'sofa', labelFa: 'مبل سه‌نفره', defaultColor: '#7a8ba0', footprint: { width: 2.0, depth: 0.9, height: 0.85 } },
@@ -33,12 +39,18 @@ export const FURNITURE_BY_TYPE: Record<FurnitureType, FurnitureCatalogEntry> =
     FurnitureCatalogEntry
   >;
 
+const FURNITURE_TYPE_SET = new Set<string>(FURNITURE_CATALOG.map((e) => e.type));
+
+export function isFurnitureType(value: unknown): value is FurnitureType {
+  return typeof value === 'string' && FURNITURE_TYPE_SET.has(value);
+}
+
 export function defaultFurnitureFor(type: FurnitureType, index: number) {
   const entry = FURNITURE_BY_TYPE[type];
   // Stagger new items so they don't stack exactly on top of each other.
   const offset = (index % 5) * 0.35 - 0.7;
   return {
-    id: `${type}-${Date.now().toString(36)}-${index}`,
+    id: `${type}-${Date.now().toString(36)}-${index}-${Math.random().toString(36).slice(2, 7)}`,
     type,
     position: [offset, 0, offset * 0.6] as [number, number, number],
     rotationY: 0,

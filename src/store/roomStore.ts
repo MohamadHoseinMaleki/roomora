@@ -1,7 +1,23 @@
 import { create } from 'zustand';
-import type { FurnitureItemState, FurnitureType, RoomProject, RoomStore } from '../types/room';
-import { DEFAULT_PRESET, clampDimensions } from '../features/room/presets';
+import type {
+  FurnitureItemState,
+  FurnitureType,
+  RoomDimensions,
+  RoomProject,
+  RoomStore,
+} from '../types/room';
+import { clampPositionToRoom } from '../features/room/clampPosition';
 import { defaultFurnitureFor } from '../features/room/furnitureCatalog';
+import {
+  DEFAULT_PRESET,
+  clampDimensions,
+  getRoomPreset,
+} from '../features/room/presets';
+import {
+  DEFAULT_ROOM_MATERIALS,
+  DEFAULT_WALL_VISIBILITY,
+  normalizeRoomProject,
+} from '../features/room/project';
 
 const STORAGE_KEY = 'roomora-project-v1';
 
@@ -20,45 +36,91 @@ function initialProject(): RoomProject {
     version: 1,
     presetId: DEFAULT_PRESET.id,
     dimensions: { ...DEFAULT_PRESET.dimensions },
-    materials: {
-      wallColor: '#f2e8dc',
-      floorColor: '#c9a876',
-      floorMaterial: 'wood',
-      wallRoughness: 0.9,
-      floorRoughness: 0.6,
-      ceilingVisible: true,
-      ceilingColor: '#ffffff',
-    },
+    materials: { ...DEFAULT_ROOM_MATERIALS },
+    wallVisibility: DEFAULT_WALL_VISIBILITY,
     lighting: 'day',
-    furniture: initialFurniture,
+    furniture: initialFurniture.map((item) => ({ ...item, position: [...item.position] as [number, number, number] })),
+  };
+}
+
+/** Clamps every item's centre so its footprint stays inside the (new) room. */
+function clampFurnitureForRoom(
+  furniture: FurnitureItemState[],
+  dimensions: RoomDimensions,
+): FurnitureItemState[] {
+  return furniture.map((item) => ({
+    ...item,
+    position: clampPositionToRoom(item.position, item.rotationY, item.type, dimensions),
+  }));
+}
+
+function cloneProject(project: RoomProject): RoomProject {
+  return {
+    version: 1,
+    presetId: project.presetId,
+    dimensions: { ...project.dimensions },
+    materials: { ...project.materials },
+    wallVisibility: project.wallVisibility,
+    lighting: project.lighting,
+    furniture: project.furniture.map((item) => ({
+      ...item,
+      position: [...item.position] as [number, number, number],
+    })),
   };
 }
 
 export const useRoomStore = create<RoomStore>((set, get) => ({
   ...initialProject(),
   selectedFurnitureId: null,
+  transformMode: 'translate',
   cameraResetCounter: 0,
   exportCounter: 0,
   lastSavedAt: null,
 
   setPreset: (id) => {
-    const preset = { '3x4': [3, 4, 2.8], '4x4': [4, 4, 2.9], '4x5': [4, 5, 3.0], '5x6': [5, 6, 3.2] }[id];
-    set({
-      presetId: id,
-      dimensions: { width: preset[0], depth: preset[1], height: preset[2] },
-    });
+    const preset = getRoomPreset(id);
+    set((s) => ({
+      presetId: preset.id,
+      dimensions: { ...preset.dimensions },
+      furniture: clampFurnitureForRoom(s.furniture, preset.dimensions),
+    }));
   },
 
   setDimensions: (patch) =>
-    set((s) => ({ dimensions: clampDimensions({ ...s.dimensions, ...patch }) })),
+    set((s) => {
+      const dimensions = clampDimensions({ ...s.dimensions, ...patch });
+      return {
+        dimensions,
+        furniture: clampFurnitureForRoom(s.furniture, dimensions),
+      };
+    }),
 
   setMaterials: (patch) => set((s) => ({ materials: { ...s.materials, ...patch } })),
 
+  setWallVisibility: (mode) => set({ wallVisibility: mode }),
+
   setLighting: (lighting) => set({ lighting }),
 
-  addFurniture: (type: FurnitureType) => {
-    const item = defaultFurnitureFor(type, get().furniture.length);
-    set((s) => ({ furniture: [...s.furniture, item], selectedFurnitureId: item.id }));
+  addFurniture: (type, placement) => {
+    const { dimensions } = get();
+    const base = defaultFurnitureFor(type, get().furniture.length);
+    const item: FurnitureItemState = {
+      ...base,
+      ...placement,
+      id: base.id,
+      type,
+    };
+    item.position = clampPositionToRoom(
+      item.position,
+      item.rotationY,
+      type,
+      dimensions,
+    );
+    set((s) => ({
+      furniture: [...s.furniture, item],
+      selectedFurnitureId: item.id,
+    }));
+    return item.id;
   },
 
   removeFurniture: (id) =>
@@ -69,28 +131,40 @@ export const useRoomStore = create<RoomStore>((set, get) => ({
 
   updateFurniture: (id, patch) =>
     set((s) => ({
-      furniture: s.furniture.map((f) => (f.id === id ? { ...f, ...patch } : f)),
+      furniture: s.furniture.map((f) => {
+        if (f.id !== id) return f;
+        const merged: FurnitureItemState = { ...f, ...patch, id: f.id };
+        merged.position = clampPositionToRoom(
+          merged.position,
+          merged.rotationY,
+          merged.type,
+          s.dimensions,
+        );
+        return merged;
+      }),
     })),
 
   selectFurniture: (id) => set({ selectedFurnitureId: id }),
 
   clearFurniture: () => set({ furniture: [], selectedFurnitureId: null }),
 
+  setTransformMode: (mode) => set({ transformMode: mode }),
+
   requestCameraReset: () => set((s) => ({ cameraResetCounter: s.cameraResetCounter + 1 })),
   requestExport: () => set((s) => ({ exportCounter: s.exportCounter + 1 })),
 
+  getProject: () => cloneProject(get()),
+
+  replaceProject: (project) => {
+    const normalized = normalizeRoomProject(project);
+    if (!normalized) return false;
+    set({ ...normalized, selectedFurnitureId: null });
+    return true;
+  },
+
   saveProject: () => {
-    const s = get();
-    const project: RoomProject = {
-      version: 1,
-      presetId: s.presetId,
-      dimensions: s.dimensions,
-      materials: s.materials,
-      lighting: s.lighting,
-      furniture: s.furniture,
-    };
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(get().getProject()));
       set({ lastSavedAt: new Date().toISOString() });
     } catch {
       /* storage unavailable (private mode) — non-fatal */
@@ -101,14 +175,17 @@ export const useRoomStore = create<RoomStore>((set, get) => ({
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return false;
-      const parsed = JSON.parse(raw) as RoomProject;
-      if (parsed.version !== 1 || !parsed.dimensions || !Array.isArray(parsed.furniture)) return false;
-      set({ ...parsed, dimensions: clampDimensions(parsed.dimensions), selectedFurnitureId: null });
+      const normalized = normalizeRoomProject(JSON.parse(raw) as unknown);
+      if (!normalized) return false;
+      set({ ...normalized, selectedFurnitureId: null });
       return true;
     } catch {
       return false;
     }
   },
 
-  resetProject: () => set({ ...initialProject(), selectedFurnitureId: null }),
+  resetProject: () => {
+    const transformMode = get().transformMode;
+    set({ ...initialProject(), selectedFurnitureId: null, transformMode });
+  },
 }));

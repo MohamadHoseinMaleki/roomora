@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber';
-import { ContactShadows, AdaptiveDpr, Preload } from '@react-three/drei';
+import { ContactShadows, AdaptiveDpr } from '@react-three/drei';
 import { useRef } from 'react';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
@@ -13,27 +13,31 @@ import { FurnitureLayer } from '../room/components/FurnitureLayer';
 
 /**
  * The R3F canvas: lighting, camera, room geometry and furniture interaction.
- * Performance: AdaptiveDpr scales resolution on movement; ContactShadows gives
- * soft contact without a heavy shadow map on every surface.
+ * Performance: AdaptiveDpr scales resolution while the camera moves,
+ * `performance.min` lets R3F shed pixels on weak GPUs, and ContactShadows
+ * adds soft contact grounding without a second heavy shadow pass.
  */
 export function RoomCanvas() {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const lighting = useRoomStore((s) => s.lighting);
   const dimensions = useRoomStore((s) => s.dimensions);
-  const bg = LIGHTING_PRESETS[lighting].background;
+  const preset = LIGHTING_PRESETS[lighting];
 
   return (
     <Canvas
-      shadows
+      shadows="soft"
       dpr={[1, 2]}
-      gl={{ antialias: true, preserveDrawingBuffer: true, toneMapping: THREE.ACESFilmicToneMapping }}
-      camera={{ position: [6.5, 5, 6.5], fov: 50, near: 0.1, far: 100 }}
-      onCreated={({ scene }) => {
-        scene.background = new THREE.Color(bg);
+      performance={{ min: 0.5 }}
+      gl={{
+        antialias: true,
+        preserveDrawingBuffer: true,
+        powerPreference: 'high-performance',
+        toneMapping: THREE.ACESFilmicToneMapping,
       }}
+      camera={{ position: [6.5, 5, 6.5], fov: 50, near: 0.1, far: 100 }}
     >
-      <color attach="background" args={[bg]} />
-      <fog attach="fog" args={[bg, 14, 34]} />
+      <color attach="background" args={[preset.background]} />
+      {preset.fog && <fog attach="fog" args={[preset.background, 14, 34]} />}
 
       <Lighting preset={lighting} />
 
@@ -52,7 +56,6 @@ export function RoomCanvas() {
 
       <ExportCanvas />
       <AdaptiveDpr pixelated />
-      <Preload all />
     </Canvas>
   );
 }

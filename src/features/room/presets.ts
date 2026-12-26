@@ -15,6 +15,16 @@ export const ROOM_PRESETS: RoomPreset[] = [
 
 export const DEFAULT_PRESET: RoomPreset = ROOM_PRESETS[1]; // 4x4
 
+export function isRoomPresetId(value: unknown): value is RoomPresetId {
+  return (
+    value === '3x4' || value === '4x4' || value === '4x5' || value === '5x6'
+  );
+}
+
+export function getRoomPreset(id: RoomPresetId): RoomPreset {
+  return ROOM_PRESETS.find((p) => p.id === id) ?? DEFAULT_PRESET;
+}
+
 export const DIMENSION_LIMITS = {
   width: { min: 2.5, max: 8, step: 0.1 },
   depth: { min: 2.5, max: 8, step: 0.1 },

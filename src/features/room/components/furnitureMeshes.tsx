@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import type { FurnitureType } from '../../../types/room';
 
 /**
@@ -6,12 +7,17 @@ import type { FurnitureType } from '../../../types/room';
  * with <primitive object={gltf.scene} />; the FurnitureItem wrapper stays.
  */
 
-function darken(hex: string, amount = 0.6): string {
-  // cheap shade for accents; relies on CSS hex
-  return hex.length === 7 ? hex : '#888888';
+function darken(hex: string, factor = 0.62): string {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!match) return '#888888';
+  const value = parseInt(match[1], 16);
+  const channel = (shift: number) =>
+    Math.max(0, Math.min(255, Math.round(((value >> shift) & 0xff) * factor)));
+  const toHex = (n: number) => n.toString(16).padStart(2, '0');
+  return `#${toHex(channel(16))}${toHex(channel(8))}${toHex(channel(0))}`;
 }
 
-export function FurnitureMesh({ type, color }: { type: FurnitureType; color: string }) {
+function FurnitureMeshComponent({ type, color }: { type: FurnitureType; color: string }) {
   const accent = darken(color);
   switch (type) {
     case 'sofa':
@@ -133,3 +139,6 @@ export function FurnitureMesh({ type, color }: { type: FurnitureType; color: str
       );
   }
 }
+
+/** Memoised: re-renders only when this item's type/colour actually changes. */
+export const FurnitureMesh = memo(FurnitureMeshComponent);

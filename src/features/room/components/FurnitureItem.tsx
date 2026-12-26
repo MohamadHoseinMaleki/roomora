@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, memo } from 'react';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
 import { Edges } from '@react-three/drei';
@@ -12,11 +12,15 @@ interface FurnitureItemProps {
 }
 
 /**
- * Wraps a primitive furniture group so it is pickable (click to select),
- * hi-lightable, and exposes its Object3D ref for TransformControls.
+ * Wraps a furniture group so it is pickable (click to select), highlightable,
+ * and exposes its Object3D ref for TransformControls. Memoised so unrelated
+ * store changes (other items, materials) do not re-render it.
  */
-export const FurnitureItem = forwardRef<THREE.Group, FurnitureItemProps>(
-  function FurnitureItem({ item, selected, onSelect }, ref) {
+export const FurnitureItem = memo(
+  forwardRef<THREE.Group, FurnitureItemProps>(function FurnitureItem(
+    { item, selected, onSelect },
+    ref,
+  ) {
     const handleClick = (e: ThreeEvent<MouseEvent>) => {
       e.stopPropagation();
       onSelect(item.id);
@@ -38,5 +42,5 @@ export const FurnitureItem = forwardRef<THREE.Group, FurnitureItemProps>(
         )}
       </group>
     );
-  },
+  }),
 );

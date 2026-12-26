@@ -1,42 +1,41 @@
-import { useMemo } from 'react';
-import * as THREE from 'three';
-import type { RoomDimensions, RoomMaterials } from '../../../types/room';
+import { memo, useEffect, useMemo } from 'react';
+import type { FloorMaterialType, RoomDimensions } from '../../../types/room';
 import { useFloorTexture } from '../hooks/useFloorTexture';
 
 interface FloorProps {
   dimensions: RoomDimensions;
-  materials: RoomMaterials;
+  color: string;
+  materialType: FloorMaterialType;
+  roughness: number;
 }
 
-export function Floor({ dimensions, materials }: FloorProps) {
+function FloorComponent({ dimensions, color, materialType, roughness }: FloorProps) {
   const { width, depth } = dimensions;
-  const texture = useFloorTexture(materials.floorMaterial, materials.floorColor);
+  const texture = useFloorTexture(materialType, color);
 
-  const tileRepeat = useMemo<[number, number]>(
+  // One texture tile per metre — pattern scale stays constant in world units.
+  const repeat = useMemo<[number, number]>(
     () => [Math.max(1, Math.round(width)), Math.max(1, Math.round(depth))],
     [width, depth],
   );
 
+  useEffect(() => {
+    if (!texture) return;
+    texture.repeat.set(repeat[0], repeat[1]);
+    texture.needsUpdate = true;
+  }, [texture, repeat]);
+
   return (
-    <mesh
-      rotation={[-Math.PI / 2, 0, 0]}
-      position={[0, 0, 0]}
-      receiveShadow
-      name="floor"
-    >
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow name="floor">
       <planeGeometry args={[width, depth]} />
       <meshStandardMaterial
-        color={materials.floorColor}
-        map={texture}
-        roughness={materials.floorRoughness}
+        color={texture ? '#ffffff' : color}
+        map={texture ?? undefined}
+        roughness={roughness}
         metalness={0}
-        onUpdate={(self: THREE.MeshStandardMaterial) => {
-          if (self.map) {
-            self.map.repeat.set(tileRepeat[0], tileRepeat[1]);
-            self.map.needsUpdate = true;
-          }
-        }}
       />
     </mesh>
   );
 }
+
+export const Floor = memo(FloorComponent);
