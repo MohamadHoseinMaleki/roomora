@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.ssh/
+.env
+*.local
+
+.npm/
+.cache/

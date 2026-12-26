@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'Vazirmatn', Tahoma, system-ui, sans-serif;
+  background: #efe7dd;
+  color: #2a211a;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* RTL scrollbars + nicer range inputs */
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(120, 90, 60, 0.35);
+  border-radius: 8px;
+}
+
+input[type='range'] {
+  height: 6px;
+  border-radius: 999px;
+}
+
+canvas {
+  display: block;
+  touch-action: none;
+}
