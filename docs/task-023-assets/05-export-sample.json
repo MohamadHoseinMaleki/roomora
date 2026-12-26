@@ -1,0 +1,162 @@
+{
+  "id": "m1ouytt7tfm",
+  "name": "پذیرایی رومورا",
+  "createdAt": 1798323225538,
+  "updatedAt": 1798323225538,
+  "kind": "living",
+  "dimensions": {
+    "width": 5.5,
+    "depth": 4.5,
+    "height": 2.9
+  },
+  "wall": {
+    "color": "#f5f0e6",
+    "material": "wallpaper"
+  },
+  "floor": {
+    "color": "#a06a3c",
+    "material": "parquet"
+  },
+  "curtain": {
+    "enabled": true,
+    "color": "#e7d3b1",
+    "material": "linen",
+    "open": 0.55
+  },
+  "bathroom": {
+    "enabled": false,
+    "wallColor": "#e2e8f0",
+    "wallMaterial": "tile",
+    "floorColor": "#d8dee9",
+    "floorMaterial": "tile",
+    "hasToilet": true,
+    "hasSink": true,
+    "hasBathtub": true,
+    "hasShower": false,
+    "hasMirror": true
+  },
+  "lighting": "evening",
+  "furniture": [
+    {
+      "id": "05hlri97tfm",
+      "type": "rug",
+      "position": [
+        0,
+        0,
+        0.35
+      ],
+      "rotationY": 0,
+      "scale": 1
+    },
+    {
+      "id": "bvhcf437tfm",
+      "type": "sofa",
+      "position": [
+        0,
+        0,
+        1.55
+      ],
+      "rotationY": 3.141592653589793,
+      "scale": 1
+    },
+    {
+      "id": "1pbiaw67tfm",
+      "type": "coffeeTable",
+      "position": [
+        0,
+        0,
+        0.4
+      ],
+      "rotationY": 0,
+      "scale": 1
+    },
+    {
+      "id": "utnubsg7tfm",
+      "type": "armchair",
+      "position": [
+        -1.75,
+        0,
+        0.75
+      ],
+      "rotationY": 0.9599310885968813,
+      "scale": 1
+    },
+    {
+      "id": "m3i92mn7tfm",
+      "type": "armchair",
+      "position": [
+        1.75,
+        0,
+        0.75
+      ],
+      "rotationY": -0.9599310885968813,
+      "scale": 1
+    },
+    {
+      "id": "4v3su2l7tfm",
+      "type": "tvStand",
+      "position": [
+        0,
+        0,
+        -1.95
+      ],
+      "rotationY": 0,
+      "scale": 1
+    },
+    {
+      "id": "emcmjtu7tfm",
+      "type": "tv",
+      "position": [
+        0,
+        0.45,
+        -1.95
+      ],
+      "rotationY": 0,
+      "scale": 1
+    },
+    {
+      "id": "bsmzq2c7tfm",
+      "type": "bookshelf",
+      "position": [
+        -2.45,
+        0,
+        -0.9
+      ],
+      "rotationY": 1.5707963267948966,
+      "scale": 1
+    },
+    {
+      "id": "t2a5kqm7tfm",
+      "type": "floorLamp",
+      "position": [
+        -2.05,
+        0,
+        1.55
+      ],
+      "rotationY": 0,
+      "scale": 1
+    },
+    {
+      "id": "skdoa2a7tfm",
+      "type": "plant",
+      "position": [
+        -2.2,
+        0,
+        -1.8
+      ],
+      "rotationY": 0,
+      "scale": 1
+    },
+    {
+      "id": "o1hdu627tfm",
+      "type": "pouf",
+      "position": [
+        -1.1,
+        0,
+        -0.6
+      ],
+      "rotationY": 0.3490658503988659,
+      "scale": 1
+    }
+  ]
+}
