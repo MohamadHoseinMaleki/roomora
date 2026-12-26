@@ -82,7 +82,7 @@ export function ViewportHost({ mode, onModeChange }: ViewportHostProps) {
       {mode === 'scene3d' ? (
         <div className="relative h-full w-full">
           <CanonicalSceneViewport />
-          <InspectorSlot />
+          <InspectorSlot raised />
         </div>
       ) : (
         <div className="relative h-full w-full bg-surface-subtle/60 p-3 pt-16 sm:p-4 sm:pt-16">
