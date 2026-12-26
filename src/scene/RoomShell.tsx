@@ -4,16 +4,11 @@ import type { BathroomConfig, CurtainConfig, RoomDimensions, WallConfig, FloorCo
 import { wallMaterialDef, floorMaterialDef, curtainMaterialDef } from '@/data/materials';
 import { makeWallTexture, makeFloorTexture, makeCurtainTexture, shade } from './textures';
 import { FurnitureModel } from './FurnitureModel';
+import type { WallVisibilityMode } from '@/shared/contracts';
 
-/**
- * Ephemeral viewport-only wall display mode (Task 010). This is deliberately
- * NOT part of the saved `DesignProject` contract: it only changes what the
- * 3D viewport draws so the interior can be inspected.
- * - `all`: back/front/left/right walls.
- * - `open`: existing dollhouse view (back + left full, right pony wall).
- * - `none`: floor and furniture only (plus bathroom fixtures).
- */
-export type WallVisibilityMode = 'all' | 'open' | 'none';
+// Canonical definition lives in `@/shared/contracts` (Task 013/S0). RoomShell
+// re-exports it so existing scene imports stay valid — one definition only.
+export type { WallVisibilityMode };
 
 interface RoomShellProps {
   dimensions: RoomDimensions;
