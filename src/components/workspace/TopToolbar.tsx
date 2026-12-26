@@ -10,7 +10,7 @@
 //   - reset / projects / export -> workspace modals (canonical actions)
 // Moh's back-to-home, undo/redo and manual-save controls remain absent:
 // canonical has no home view, no undo history and autosaves.
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import {
   Armchair,
   Bath,
@@ -23,6 +23,10 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { useRoomoraStore } from '@/store/useRoomoraStore';
+import {
+  getStorageStatus,
+  subscribeStorageStatus,
+} from '@/store/persistence/projectStorage';
 import { Badge, IconButton } from '@/components/ui';
 import type { ShellEditorMode, ShellViewportMode } from '@/integration/mohUiAdapter';
 import { editorModeFromKind } from '@/integration/mohUiAdapter';
@@ -52,6 +56,9 @@ export function TopToolbar({
   const updatedAt = useRoomoraStore((s) => s.project.updatedAt);
   const setName = useRoomoraStore((s) => s.setName);
   const setKind = useRoomoraStore((s) => s.setKind);
+  // Honest autosave surface (S6 Commit B): reflect the shared StorageStatus
+  // instead of an unconditional success badge.
+  const storageStatus = useSyncExternalStore(subscribeStorageStatus, getStorageStatus, getStorageStatus);
 
   const editorMode = editorModeFromKind(kind);
   const lastRoomKind = useRef<RoomKind>('living');
@@ -111,9 +118,21 @@ export function TopToolbar({
 
         <span
           className="hidden shrink-0 lg:inline-flex"
-          title={updatedAt ? `آخرین ذخیره خودکار: ${faDate(updatedAt)}` : undefined}
+          title={
+            storageStatus.lastError
+              ? storageStatus.lastError
+              : updatedAt
+                ? `آخرین ذخیره خودکار: ${faDate(updatedAt)}`
+                : undefined
+          }
         >
-          <Badge tone="success">ذخیره خودکار</Badge>
+          {!storageStatus.persistent ? (
+            <Badge tone="warning">ذخیره موقت</Badge>
+          ) : storageStatus.lastError ? (
+            <Badge tone="warning">خطای ذخیره</Badge>
+          ) : (
+            <Badge tone="success">ذخیره خودکار</Badge>
+          )}
         </span>
       </div>
 

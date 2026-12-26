@@ -251,4 +251,13 @@ export interface RoomoraStore {
   applyPreset: (preset: RoomPreset) => void;
   loadProject: (project: DesignProject) => void;
   resetProject: () => void;
+
+  // multi-project library (S6 Commit B — additive; delegates to
+  // src/store/persistence/projectLibrary. `project` above always holds the
+  // ACTIVE library entry; these actions switch/create/copy/remove entries)
+  openProject: (id: string) => void;
+  createProject: () => void;
+  duplicateProject: (id: string) => boolean;
+  deleteProject: (id: string) => boolean;
+  renameProject: (id: string, name: string) => boolean;
 }

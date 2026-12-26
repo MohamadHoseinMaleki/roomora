@@ -165,19 +165,6 @@ export function EditorWorkspace() {
       action: () => resetProject(),
     });
 
-  const requestNewProject = () =>
-    setConfirm({
-      title: 'ایجاد پروژه جدید؟',
-      description:
-        'پروژه فعلی حذف و یک پروژه پیش‌فرض تازه ساخته می‌شود. برای نگه‌داشتن کار فعلی ابتدا خروجی JSON بگیرید.',
-      confirmLabel: 'ایجاد پروژه جدید',
-      danger: true,
-      action: () => {
-        resetProject();
-        setProjectsOpen(false);
-      },
-    });
-
   const renderPanelContent = () => {
     switch (activeTab) {
       case 'room':
@@ -281,11 +268,7 @@ export function EditorWorkspace() {
       />
 
       {/* Global Editor Modals */}
-      <ProjectsModal
-        open={projectsOpen}
-        onClose={() => setProjectsOpen(false)}
-        onRequestNewProject={requestNewProject}
-      />
+      <ProjectsModal open={projectsOpen} onClose={() => setProjectsOpen(false)} />
       <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} />
       {confirm && (
         <ConfirmDialog
