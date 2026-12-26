@@ -1,9 +1,19 @@
-import { useEffect, useMemo } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import type { BathroomConfig, CurtainConfig, RoomDimensions, WallConfig, FloorConfig } from '@/store/types';
 import { wallMaterialDef, floorMaterialDef, curtainMaterialDef } from '@/data/materials';
 import { makeWallTexture, makeFloorTexture, makeCurtainTexture, shade } from './textures';
 import { FurnitureModel } from './FurnitureModel';
+
+/**
+ * Ephemeral viewport-only wall display mode (Task 010). This is deliberately
+ * NOT part of the saved `DesignProject` contract: it only changes what the
+ * 3D viewport draws so the interior can be inspected.
+ * - `all`: back/front/left/right walls.
+ * - `open`: existing dollhouse view (back + left full, right pony wall).
+ * - `none`: floor and furniture only (plus bathroom fixtures).
+ */
+export type WallVisibilityMode = 'all' | 'open' | 'none';
 
 interface RoomShellProps {
   dimensions: RoomDimensions;
@@ -12,6 +22,7 @@ interface RoomShellProps {
   curtain: CurtainConfig;
   bathroom: BathroomConfig;
   background: string;
+  wallVisibility?: WallVisibilityMode;
 }
 
 const WALL_T = 0.12; // wall thickness
@@ -76,7 +87,15 @@ function CurtainPanel({
   );
 }
 
-export function RoomShell({ dimensions, wall, floor, curtain, bathroom, background }: RoomShellProps) {
+function RoomShellComponent({
+  dimensions,
+  wall,
+  floor,
+  curtain,
+  bathroom,
+  background,
+  wallVisibility = 'open',
+}: RoomShellProps) {
   const { width: W, depth: D, height: H } = dimensions;
   const wallDef = wallMaterialDef(wall.material);
   const floorDef = floorMaterialDef(floor.material);
@@ -98,6 +117,15 @@ export function RoomShell({ dimensions, wall, floor, curtain, bathroom, backgrou
     floorTexture.repeat.set(Math.max(1, Math.round(W / 1.4)), Math.max(1, Math.round(D / 1.4)));
     floorTexture.needsUpdate = true;
   }, [floorTexture, W, D]);
+
+  // Canvas textures are GPU resources; dispose the previous one whenever a
+  // material/colour change (or unmount) replaces it.
+  useEffect(() => () => wallTexture.dispose(), [wallTexture]);
+  useEffect(() => () => floorTexture.dispose(), [floorTexture]);
+  useEffect(() => () => curtainTexture.dispose(), [curtainTexture]);
+
+  const showWalls = wallVisibility !== 'none';
+  const showEnclosedWalls = wallVisibility === 'all';
 
   // Window geometry on the back wall (z = -D/2)
   const winW = Math.min(2.6, W * 0.55);
@@ -130,6 +158,8 @@ export function RoomShell({ dimensions, wall, floor, curtain, bathroom, backgrou
       </mesh>
 
       {/* ----- Back wall with window opening ----- */}
+      {showWalls && (
+        <>
       {/* left segment */}
       <WallBox
         p={[-winW / 2 - sideW / 2, H / 2, backZ]}
@@ -162,39 +192,83 @@ export function RoomShell({ dimensions, wall, floor, curtain, bathroom, backgrou
         roughness={wallDef.roughness}
         metalness={wallDef.metalness}
       />
+        </>
+      )}
 
       {/* ----- Left wall ----- */}
-      <WallBox
-        p={[-W / 2 - WALL_T / 2, H / 2, 0]}
-        s={[WALL_T, H, D]}
-        texture={wallTexture}
-        roughness={wallDef.roughness}
-        metalness={wallDef.metalness}
-      />
-      {/* ----- Right pony wall (half height, back half — dollhouse view stays open) ----- */}
-      <WallBox
-        p={[W / 2 + WALL_T / 2, 0.55, -D / 4]}
-        s={[WALL_T, 1.1, D / 2]}
-        texture={wallTexture}
-        roughness={wallDef.roughness}
-        metalness={wallDef.metalness}
-      />
-      <mesh position={[W / 2 + WALL_T / 2, 1.12, -D / 4]} receiveShadow castShadow>
-        <boxGeometry args={[WALL_T + 0.05, 0.045, D / 2]} />
-        <meshStandardMaterial color="#e9e1cf" roughness={0.55} />
-      </mesh>
+      {showWalls && (
+        <WallBox
+          p={[-W / 2 - WALL_T / 2, H / 2, 0]}
+          s={[WALL_T, H, showEnclosedWalls ? D + WALL_T * 2 : D]}
+          texture={wallTexture}
+          roughness={wallDef.roughness}
+          metalness={wallDef.metalness}
+        />
+      )}
+      {/* ----- Right wall: pony wall in dollhouse/open view, full in enclosed view ----- */}
+      {showWalls && !showEnclosedWalls && (
+        <>
+          <WallBox
+            p={[W / 2 + WALL_T / 2, 0.55, -D / 4]}
+            s={[WALL_T, 1.1, D / 2]}
+            texture={wallTexture}
+            roughness={wallDef.roughness}
+            metalness={wallDef.metalness}
+          />
+          <mesh position={[W / 2 + WALL_T / 2, 1.12, -D / 4]} receiveShadow castShadow>
+            <boxGeometry args={[WALL_T + 0.05, 0.045, D / 2]} />
+            <meshStandardMaterial color="#e9e1cf" roughness={0.55} />
+          </mesh>
+        </>
+      )}
+      {showEnclosedWalls && (
+        <>
+          <WallBox
+            p={[W / 2 + WALL_T / 2, H / 2, 0]}
+            s={[WALL_T, H, D + WALL_T * 2]}
+            texture={wallTexture}
+            roughness={wallDef.roughness}
+            metalness={wallDef.metalness}
+          />
+          {/* Front wall (only in the enclosed/all-walls view) */}
+          <WallBox
+            p={[0, H / 2, D / 2 + WALL_T / 2]}
+            s={[W + WALL_T * 2, H, WALL_T]}
+            texture={wallTexture}
+            roughness={wallDef.roughness}
+            metalness={wallDef.metalness}
+          />
+        </>
+      )}
 
       {/* ----- Baseboards ----- */}
-      <mesh position={[0, 0.07, innerBackZ + 0.015]} receiveShadow>
-        <boxGeometry args={[W, 0.14, 0.03]} />
-        <meshStandardMaterial color="#f3eee3" roughness={0.6} />
-      </mesh>
-      <mesh position={[-W / 2 + 0.015, 0.07, 0]} receiveShadow>
-        <boxGeometry args={[0.03, 0.14, D]} />
-        <meshStandardMaterial color="#f3eee3" roughness={0.6} />
-      </mesh>
+      {showWalls && (
+        <>
+          <mesh position={[0, 0.07, innerBackZ + 0.015]} receiveShadow>
+            <boxGeometry args={[W, 0.14, 0.03]} />
+            <meshStandardMaterial color="#f3eee3" roughness={0.6} />
+          </mesh>
+          <mesh position={[-W / 2 + 0.015, 0.07, 0]} receiveShadow>
+            <boxGeometry args={[0.03, 0.14, showEnclosedWalls ? D + WALL_T * 2 : D]} />
+            <meshStandardMaterial color="#f3eee3" roughness={0.6} />
+          </mesh>
+          {showEnclosedWalls && (
+            <>
+              <mesh position={[W / 2 - 0.015, 0.07, 0]} receiveShadow>
+                <boxGeometry args={[0.03, 0.14, D]} />
+                <meshStandardMaterial color="#f3eee3" roughness={0.6} />
+              </mesh>
+              <mesh position={[0, 0.07, D / 2 - 0.015]} receiveShadow>
+                <boxGeometry args={[W, 0.14, 0.03]} />
+                <meshStandardMaterial color="#f3eee3" roughness={0.6} />
+              </mesh>
+            </>
+          )}
+        </>
+      )}
 
       {/* ----- Window frame + glass ----- */}
+      {showWalls && (
       <group position={[0, 0, innerBackZ]}>
         {/* frame sides */}
         {[-winW / 2, winW / 2].map((x) => (
@@ -229,15 +303,18 @@ export function RoomShell({ dimensions, wall, floor, curtain, bathroom, backgrou
           <meshStandardMaterial color={frameColor} roughness={0.5} />
         </mesh>
       </group>
+      )}
 
       {/* Outside backdrop visible through window */}
-      <mesh position={[0, H / 2, -D / 2 - 2.4]}>
-        <planeGeometry args={[W + 6, H + 3]} />
-        <meshBasicMaterial color={shade(background, 0.05)} />
-      </mesh>
+      {showWalls && (
+        <mesh position={[0, H / 2, -D / 2 - 2.4]}>
+          <planeGeometry args={[W + 6, H + 3]} />
+          <meshBasicMaterial color={shade(background, 0.05)} />
+        </mesh>
+      )}
 
       {/* ----- Curtains ----- */}
-      {curtain.enabled && (
+      {showWalls && curtain.enabled && (
         <group>
           <mesh position={[0, winTop + 0.16, innerBackZ + 0.16]} rotation={[0, 0, Math.PI / 2]} castShadow>
             <cylinderGeometry args={[0.018, 0.018, winW + 0.7, 12]} />
@@ -271,12 +348,28 @@ export function RoomShell({ dimensions, wall, floor, curtain, bathroom, backgrou
       )}
 
       {/* ----- Bathroom zone ----- */}
-      {bathroom.enabled && <BathroomZone bathroom={bathroom} W={W} D={D} H={H} />}
+      {bathroom.enabled && (
+        <BathroomZone bathroom={bathroom} W={W} D={D} H={H} wallsHidden={!showWalls} />
+      )}
     </group>
   );
 }
 
-function BathroomZone({ bathroom, W, D, H }: { bathroom: BathroomConfig; W: number; D: number; H: number }) {
+export const RoomShell = memo(RoomShellComponent);
+
+function BathroomZone({
+  bathroom,
+  W,
+  D,
+  H,
+  wallsHidden = false,
+}: {
+  bathroom: BathroomConfig;
+  W: number;
+  D: number;
+  H: number;
+  wallsHidden?: boolean;
+}) {
   const wallTexture = useMemo(
     () => makeWallTexture(bathroom.wallMaterial, bathroom.wallColor),
     [bathroom.wallMaterial, bathroom.wallColor],
@@ -289,6 +382,9 @@ function BathroomZone({ bathroom, W, D, H }: { bathroom: BathroomConfig; W: numb
     wallTexture.repeat.set(1.5, 1.5);
     floorTexture.repeat.set(1.5, 1.5);
   }, [wallTexture, floorTexture]);
+
+  useEffect(() => () => wallTexture.dispose(), [wallTexture]);
+  useEffect(() => () => floorTexture.dispose(), [floorTexture]);
 
   const zoneW = Math.min(2.2, W * 0.42);
   const zoneD = Math.min(2.4, D * 0.55);
@@ -306,15 +402,19 @@ function BathroomZone({ bathroom, W, D, H }: { bathroom: BathroomConfig; W: numb
         <meshStandardMaterial map={floorTexture} roughness={floorDef.roughness} metalness={floorDef.metalness} />
       </mesh>
       {/* short partition wall (toward room) */}
-      <mesh position={[-zoneW / 2, H * 0.32, 0]} receiveShadow castShadow>
-        <boxGeometry args={[0.06, H * 0.64, zoneD]} />
-        <meshStandardMaterial map={wallTexture} roughness={wallDef.roughness} metalness={wallDef.metalness} />
-      </mesh>
+      {!wallsHidden && (
+        <mesh position={[-zoneW / 2, H * 0.32, 0]} receiveShadow castShadow>
+          <boxGeometry args={[0.06, H * 0.64, zoneD]} />
+          <meshStandardMaterial map={wallTexture} roughness={wallDef.roughness} metalness={wallDef.metalness} />
+        </mesh>
+      )}
       {/* glass screen toward room front */}
-      <mesh position={[0, H * 0.36, zoneD / 2]} receiveShadow>
-        <boxGeometry args={[zoneW, H * 0.72, 0.03]} />
-        <meshStandardMaterial color="#bcd9ea" transparent opacity={0.22} roughness={0.1} metalness={0.2} />
-      </mesh>
+      {!wallsHidden && (
+        <mesh position={[0, H * 0.36, zoneD / 2]} receiveShadow>
+          <boxGeometry args={[zoneW, H * 0.72, 0.03]} />
+          <meshStandardMaterial color="#bcd9ea" transparent opacity={0.22} roughness={0.1} metalness={0.2} />
+        </mesh>
+      )}
 
       {/* Fixtures (auto-placed; catalog items remain available too) */}
       {bathroom.hasBathtub && (

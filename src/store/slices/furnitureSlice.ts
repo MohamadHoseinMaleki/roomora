@@ -18,20 +18,48 @@ import { touch, type Slice } from './shared';
 // preserved on purpose).
 // ---------------------------------------------------------------------------
 
+/**
+ * Exact axis-aligned half-extents of a rotated, scaled footprint (+ margin).
+ * Shared by the store clamp below and the 3D viewport gizmo/drag clamping,
+ * so the bounds rule lives in exactly one place. (The previous diagonal
+ * approximation could let corners leave the room at some angles and
+ * over-restricted items at others.)
+ */
+export function rotatedHalfExtents(
+  size: [number, number, number],
+  scale: number,
+  rotationY: number,
+): [number, number] {
+  const sizeX = size[0] * scale;
+  const sizeZ = size[2] * scale;
+  const cos = Math.abs(Math.cos(rotationY));
+  const sin = Math.abs(Math.sin(rotationY));
+  const margin = 0.02;
+  return [(sizeX * cos + sizeZ * sin) / 2 + margin, (sizeX * sin + sizeZ * cos) / 2 + margin];
+}
+
+/** Clamps an XZ centre so the rotated footprint stays fully inside the room. */
+export function clampXZInsideRoom(
+  x: number,
+  z: number,
+  size: [number, number, number],
+  scale: number,
+  rotationY: number,
+  dims: RoomDimensions,
+): [number, number] {
+  const [hx, hz] = rotatedHalfExtents(size, scale, rotationY);
+  const maxX = Math.max(0, dims.width / 2 - hx);
+  const maxZ = Math.max(0, dims.depth / 2 - hz);
+  return [clamp(x, -maxX, maxX), clamp(z, -maxZ, maxZ)];
+}
+
 export function clampItemInside(item: FurnitureItem, dims: RoomDimensions): FurnitureItem {
   const def = FURNITURE[item.type];
   if (!def) return item;
-  const hx = (def.size[0] * item.scale) / 2;
-  const hz = (def.size[2] * item.scale) / 2;
-  // Rotation-aware margin: use diagonal half-extent for simplicity/safety.
-  const m = Math.max(hx, hz) * 0.85;
+  const [x, z] = clampXZInsideRoom(item.position[0], item.position[2], def.size, item.scale, item.rotationY, dims);
   return {
     ...item,
-    position: [
-      clamp(item.position[0], -dims.width / 2 + m, dims.width / 2 - m),
-      Math.max(0, item.position[1]),
-      clamp(item.position[2], -dims.depth / 2 + m, dims.depth / 2 - m),
-    ],
+    position: [x, Math.max(0, item.position[1]), z],
   };
 }
 
