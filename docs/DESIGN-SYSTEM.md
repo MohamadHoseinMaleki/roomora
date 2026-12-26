@@ -11,23 +11,29 @@
 
 | Token | Hex | Tailwind (v3) | CSS var | Use |
 |---|---|---|---|---|
-| Canvas (cream) | `#f8f6f2` | `bg-canvas` | `--color-canvas` | app background |
-| Surface (white) | `#ffffff` | `bg-surface` | `--color-surface` | panels/cards |
-| Surface subtle | `#f2efe9` | `bg-surface-subtle` | `--color-surface-subtle` | wells, chips |
-| Surface muted | `#ebe6dd` | `bg-surface-muted` | `--color-surface-muted` | pressed wells |
-| Border | `#e3ddd2` | `border-line` | `--color-line` | dividers (moh called it `border`) |
-| Border strong | `#cfc6b8` | `border-line-strong` | `--color-line-strong` | emphasized dividers |
-| Accent (turquoise) | `#1b5c63` | `bg-accent` / `text-accent` | `--color-accent` | primary actions, active states |
-| Accent hover | `#154a50` | `accent-hover` | `--color-accent-hover` | primary hover |
-| Accent soft | `#e6f0f1` | `bg-accent-soft` | `--color-accent-soft` | selected wells |
-| Accent border | `#b6d0d3` | `border-accent-border` | `--color-accent-border` | accent outlines |
-| Terra (secondary) | `#b56d45` | `text-terra` | `--color-terra` | sparing highlights only |
+| Canvas (warm sand) | `#f6f1e8` | `bg-canvas` | `--color-canvas` | app background |
+| Surface (sand-50) | `#fbf8f2` | `bg-surface` | `--color-surface` | panels/cards |
+| Surface subtle | `#f6f1e8` | `bg-surface-subtle` | `--color-surface-subtle` | wells, chips |
+| Surface muted | `#ede3d3` | `bg-surface-muted` | `--color-surface-muted` | pressed wells |
+| Border | `#dfd0b8` | `border-line` | `--color-line` | dividers (moh called it `border`) |
+| Border strong | `#d6bfa3` | `border-line-strong` | `--color-line-strong` | emphasized dividers |
+| Accent (terracotta, ex-turquoise) | `#a8503c` | `bg-accent` / `text-accent` | `--color-accent` | primary actions, active states |
+| Accent hover | `#8a3f32` | `accent-hover` | `--color-accent-hover` | primary hover |
+| Accent soft | `#fdf6f1` | `bg-accent-soft` | `--color-accent-soft` | selected wells |
+| Accent border | `#f2cdb4` | `border-accent-border` | `--color-accent-border` | accent outlines |
+| Terra (secondary) | `#c85f3e` | `text-terra` | `--color-terra` | sparing highlights only |
 | Ink primary | `#1e1c19` | `text-inkWarm` | `--color-ink-warm` | headings/body on cream |
 | Ink secondary | `#5a554d` | `text-inkWarm-secondary` | `--color-ink-warm-secondary` | secondary text |
 | Ink muted | `#847d73` | `text-inkWarm-muted` | `--color-ink-warm-muted` | hints/microcopy |
 
 Semantic: success `#2a6f4e`/`#e7f3ec`, warning `#8a560e`/`#fbf2e1`,
 danger `#a63d35`/`#f9eae8` (soft surfaces behind banners/toasts).
+
+> **Task 020 (PM decision):** palette remapped to Agent 4's (Yousef) sand/brand
+> theme — warm sand surfaces + terracotta accent (`#a8503c`, white-on = 5.42:1 AA;
+> hover darkened to brand-700 `#8a3f32` for AA, deviating from Agent 4's
+> brand-500 hover at 4.07:1). Token names unchanged; values mirrored in
+> `src/design-system/tokens.ts`, `tailwind.config.js`, `src/index.css`.
 
 ## 2. Typography, spacing, radius, shadow
 

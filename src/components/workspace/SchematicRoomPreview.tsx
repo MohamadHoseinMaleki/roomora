@@ -218,7 +218,7 @@ export function SchematicRoomPreview({
                 rx={0.05}
                 fill={displayColor(item)}
                 opacity={0.92}
-                stroke={selected ? '#1b5c63' : 'rgba(30,28,25,0.35)'}
+                stroke={selected ? '#a8503c' : 'rgba(30,28,25,0.35)'}
                 strokeWidth={selected ? 0.055 : 0.025}
                 pointerEvents="none"
               />
@@ -230,7 +230,7 @@ export function SchematicRoomPreview({
                   height={d + 0.18}
                   rx={0.07}
                   fill="none"
-                  stroke="#1b5c63"
+                  stroke="#a8503c"
                   strokeWidth={0.025}
                   strokeDasharray="0.1 0.06"
                   pointerEvents="none"

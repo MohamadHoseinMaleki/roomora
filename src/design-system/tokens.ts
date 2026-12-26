@@ -3,7 +3,8 @@
 // ---------------------------------------------------------------------------
 // Single source of truth, adopted from the Task 011 UI refinement palette
 // (moh branch @theme) and translated to this repo's Tailwind v3 setup:
-// cream canvas, white surfaces, deep turquoise (فیروزه‌ای) accent.
+// (Task 020: palette adopted from Agent 4's sand/brand theme per PM
+// decision — warm sand surfaces + terracotta accent; turquoise retired.)
 // Values MUST stay identical in tailwind.config.js and the :root vars in
 // src/index.css. Guide + legacy-dark mapping: docs/DESIGN-SYSTEM.md.
 // Component migration to these tokens happens stage-by-stage per
@@ -13,14 +14,14 @@
 
 /** Warm architectural neutrals (cream / white surfaces). */
 export const SURFACE = {
-  /** app canvas background — کرم */
-  canvas: '#f8f6f2',
-  /** cards / panels — سفید */
-  surface: '#ffffff',
-  surfaceSubtle: '#f2efe9',
-  surfaceMuted: '#ebe6dd',
-  border: '#e3ddd2',
-  borderStrong: '#cfc6b8',
+  /** app canvas background — شن گرم روشن (agent4 sand-100, Task 020) */
+  canvas: '#f6f1e8',
+  /** app chrome / panels — شن بسیار روشن (agent4 sand-50) */
+  surface: '#fbf8f2',
+  surfaceSubtle: '#f6f1e8',
+  surfaceMuted: '#ede3d3',
+  border: '#dfd0b8',
+  borderStrong: '#d6bfa3',
 } as const;
 
 /** Text on cream/white surfaces (warm ink, not slate). */
@@ -30,18 +31,20 @@ export const TEXT_INK = {
   muted: '#847d73',
 } as const;
 
-/** Primary accent — deep turquoise / فیروزه‌ای تیره. */
+/** Primary accent — terracotta (agent4 brand-600, Task 020).
+ * hover uses brand-700 #8a3f32 (darker than agent4's brand-500 hover)
+ * so white button text stays AA (5.4:1+), per S3 darkening precedent. */
 export const ACCENT = {
-  DEFAULT: '#1b5c63',
-  hover: '#154a50',
-  soft: '#e6f0f1',
-  border: '#b6d0d3',
+  DEFAULT: '#a8503c',
+  hover: '#8a3f32',
+  soft: '#fdf6f1',
+  border: '#f2cdb4',
 } as const;
 
 /** Secondary warm accent (sparingly: highlights, selected-object hints). */
 export const TERRA = {
-  DEFAULT: '#b56d45',
-  soft: '#f7ece5',
+  DEFAULT: '#c85f3e',
+  soft: '#f9e8dc',
 } as const;
 
 export const SEMANTIC = {
@@ -68,11 +71,11 @@ export const FONT = {
 
 /** Warm-tinted elevation (from the 011 @theme shadows). */
 export const SHADOW = {
-  xs: '0 1px 2px rgba(30, 28, 25, 0.04)',
-  sm: '0 2px 8px rgba(30, 28, 25, 0.05), 0 1px 2px rgba(30, 28, 25, 0.04)',
-  md: '0 8px 24px rgba(30, 28, 25, 0.07), 0 2px 6px rgba(30, 28, 25, 0.04)',
-  lg: '0 18px 44px rgba(30, 28, 25, 0.11), 0 4px 12px rgba(30, 28, 25, 0.05)',
-  panel: '-6px 0 24px rgba(30, 28, 25, 0.04)',
+  xs: '0 1px 2px rgba(86, 52, 32, 0.05)',
+  sm: '0 4px 20px rgba(86, 52, 32, 0.08)',
+  md: '0 10px 40px rgba(86, 52, 32, 0.10)',
+  lg: '0 18px 44px rgba(86, 52, 32, 0.13), 0 4px 12px rgba(86, 52, 32, 0.06)',
+  panel: '0 10px 40px rgba(86, 52, 32, 0.08)',
 } as const;
 
 /** Layout constants shared by shell + panels. */

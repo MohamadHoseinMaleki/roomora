@@ -230,9 +230,9 @@ export function EditorWorkspace() {
 
         {/* Tablet / Mobile Slide-over Drawer */}
         {panelOpen && (
-          <div className="fixed inset-0 top-14 z-40 flex xl:hidden">
+          <div className="fixed inset-0 top-[68px] z-40 flex xl:hidden">
             <div
-              className="fixed inset-0 top-14 bg-[#1e1c19]/30 backdrop-blur-[1px]"
+              className="fixed inset-0 top-[68px] bg-[#1e1c19]/30 backdrop-blur-[1px]"
               onClick={() => setPanelOpen(false)}
               aria-hidden="true"
             />
@@ -264,7 +264,12 @@ export function EditorWorkspace() {
         {/* Expansive Center Viewport Integration Area */}
         <ViewportHost mode={viewportMode} onModeChange={setViewportMode} />
 
-        {/* Desktop Left-Side Dedicated Selected Object Inspector (RTL End edge) */}
+        {/* Desktop Left-Side Dedicated Selected Object Inspector (RTL End edge).
+            PLACEMENT FROZEN by PM decision (Task 020): the inspector stays in
+            this left aside until the PM supplies their own placement design.
+            Content lives in SelectedObjectPanel (store-only seam) so a future
+            relocation is a layout-only change in this file — no store/engine
+            logic is involved. Do not restructure without PM approval. */}
         {inspectorOpen && (
           <aside
             aria-label="پنل مشخصات شیء انتخاب‌شده"

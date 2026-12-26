@@ -1,17 +1,18 @@
-// TopToolbar — ported from moh Task 011 (components/editor/TopToolbar) in
-// Task 019 (S5), rewired to canonical store actions only:
+// TopToolbar — workspace header. Restyled in Task 020 (S5 UI/UX redesign)
+// following Agent 4's (Yousef) header language: gradient logo tile, brand
+// wordmark, pill project-name input, warm sand chrome. ALL behaviour is
+// unchanged from the S5 TopToolbar (same canonical actions only):
 //   - project name      -> setName
 //   - room/bathroom     -> setKind (previous living/bedroom kind remembered
 //                          in a ref so returning to "room" restores it)
-//   - autosave badge    -> project.updatedAt (canonical autosave; moh's
-//                          manual save/dirty state does not exist here)
-//   - camera reset      -> engineSceneAdapter.resetEngineView (3D only)
+//   - autosave badge    -> project.updatedAt (canonical autosave)
+//   - camera reset      -> engineSceneAdapter bridge (3D only)
 //   - reset / projects / export -> workspace modals (canonical actions)
-// Moh's back-to-home, undo/redo and manual-save controls are intentionally
-// absent: canonical has no home view, no undo history and autosaves —
-// rendering them would be fake controls.
+// Moh's back-to-home, undo/redo and manual-save controls remain absent:
+// canonical has no home view, no undo history and autosaves.
 import { useEffect, useRef } from 'react';
 import {
+  Armchair,
   Bath,
   Download,
   Focus,
@@ -72,9 +73,9 @@ export function TopToolbar({
   const is3D = viewportMode === 'scene3d';
 
   return (
-    <header className="z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line bg-surface/95 px-2.5 backdrop-blur-sm sm:px-4">
+    <header className="z-30 flex h-[68px] shrink-0 items-center justify-between gap-3 border-b border-line bg-surface/95 px-3 backdrop-blur sm:px-4">
       {/* Start (Right edge in RTL): panel toggle (mobile), Brand, Project Name */}
-      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+      <div className="flex min-w-0 items-center gap-3">
         <span className="xl:hidden">
           <IconButton
             label={panelOpen ? 'بستن پنل تنظیمات' : 'باز کردن پنل تنظیمات'}
@@ -85,26 +86,34 @@ export function TopToolbar({
           </IconButton>
         </span>
 
-        <div className="hidden h-5 w-px bg-line sm:block" aria-hidden="true" />
-
-        <div className="hidden shrink-0 items-center gap-2 md:flex">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-accent text-white shadow-warm-xs">
-            <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-9.5Z" />
-            </svg>
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#c85f3e] to-[#8a3f32] text-white shadow-warm-md">
+            <Armchair className="h-6 w-6" />
+          </span>
+          <div className="hidden leading-tight md:block">
+            <p className="text-xl font-bold text-inkWarm">
+              رومورا{' '}
+              <span className="text-sm font-medium tracking-[0.2em] text-accent" dir="ltr">
+                ROOMORA
+              </span>
+            </p>
+            <p className="text-[11px] text-inkWarm-secondary">طراحی سه‌بعدی دکوراسیون به سبک ایرانی</p>
           </div>
-          <span className="text-sm font-bold tracking-tight text-inkWarm">رومورا</span>
         </div>
 
-        <div className="relative flex min-w-0 max-w-[140px] items-center sm:max-w-[210px] md:max-w-[250px]">
+        <div className="mx-1 hidden h-8 w-px bg-line md:block" aria-hidden="true" />
+
+        <label className="flex min-w-0 items-center gap-2">
+          <span className="hidden text-xs text-inkWarm-secondary lg:inline">نام پروژه:</span>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             aria-label="نام پروژه"
-            className="w-full truncate rounded-sm border border-transparent bg-transparent px-2 py-1 text-xs font-semibold text-inkWarm transition-colors hover:border-line hover:bg-surface-subtle focus:border-accent focus:bg-surface focus:outline-none sm:text-sm"
+            placeholder="پروژه من"
+            className="w-36 rounded-xl border border-line bg-white px-3 py-2 text-sm font-medium text-inkWarm outline-none transition focus:border-accent focus:ring-2 focus:ring-accent-soft sm:w-44"
           />
-        </div>
+        </label>
 
         <span
           className="hidden shrink-0 lg:inline-flex"
@@ -114,17 +123,17 @@ export function TopToolbar({
         </span>
       </div>
 
-      {/* Center: Room / Bathroom quick mode switch */}
-      <div className="hidden shrink-0 items-center rounded-md border border-line/80 bg-surface-subtle p-0.5 lg:flex">
+      {/* Center: Room / Bathroom quick mode switch (agent4-style pill) */}
+      <div className="hidden shrink-0 items-center rounded-full border border-line bg-white p-1 lg:flex">
         <button
           type="button"
           onClick={() => handleMode('room')}
           aria-pressed={editorMode === 'room'}
           className={[
-            'inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-medium transition-all',
+            'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all',
             editorMode === 'room'
-              ? 'bg-surface text-inkWarm shadow-warm-xs'
-              : 'text-inkWarm-secondary hover:text-inkWarm',
+              ? 'bg-accent-soft font-bold text-accent shadow-warm-xs'
+              : 'text-inkWarm-secondary hover:text-accent',
           ].join(' ')}
         >
           <LayoutGrid className="h-3.5 w-3.5" />
@@ -135,10 +144,10 @@ export function TopToolbar({
           onClick={() => handleMode('bathroom')}
           aria-pressed={editorMode === 'bathroom'}
           className={[
-            'inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-xs font-medium transition-all',
+            'inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-all',
             editorMode === 'bathroom'
-              ? 'bg-surface text-inkWarm shadow-warm-xs'
-              : 'text-inkWarm-secondary hover:text-inkWarm',
+              ? 'bg-accent-soft font-bold text-accent shadow-warm-xs'
+              : 'text-inkWarm-secondary hover:text-accent',
           ].join(' ')}
         >
           <Bath className="h-3.5 w-3.5" />
@@ -147,25 +156,32 @@ export function TopToolbar({
       </div>
 
       {/* End: camera reset, reset design, projects, export, inspector toggle */}
-      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-        <IconButton
-          label="بازنشانی نمای دوربین"
-          size="sm"
-          disabled={!is3D}
-          title={is3D ? 'بازنشانی نمای دوربین' : 'بازنشانی دوربین فقط در نمای سه‌بعدی فعال است'}
+      <div className="flex shrink-0 items-center gap-2">
+        <button
+          type="button"
           onClick={() => resetEngineView()}
+          disabled={!is3D}
+          title={is3D ? 'بازگرداندن نمای دوربین' : 'بازنشانی دوربین فقط در نمای سه‌بعدی فعال است'}
+          aria-label="بازنشانی نمای دوربین"
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white text-inkWarm-secondary transition hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Focus className="h-4 w-4" />
-        </IconButton>
-        <IconButton label="بازنشانی فضا" size="sm" onClick={onResetRequest}>
+        </button>
+        <button
+          type="button"
+          onClick={onResetRequest}
+          title="بازنشانی فضا"
+          aria-label="بازنشانی فضا"
+          className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-white text-inkWarm-secondary transition hover:bg-surface-subtle"
+        >
           <RotateCcw className="h-4 w-4" />
-        </IconButton>
+        </button>
         <button
           type="button"
           onClick={onOpenProjects}
-          className="inline-flex items-center gap-1.5 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs font-medium text-inkWarm-secondary transition hover:bg-surface-subtle hover:text-inkWarm"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-2 text-sm font-medium text-inkWarm-secondary transition hover:bg-surface-subtle hover:text-inkWarm"
         >
-          <FolderOpen className="h-3.5 w-3.5" />
+          <FolderOpen className="h-4 w-4" />
           <span className="hidden sm:inline">پروژه‌ها</span>
         </button>
         <button
@@ -173,9 +189,9 @@ export function TopToolbar({
           onClick={onOpenExport}
           aria-label="خروجی تصویر"
           title="خروجی تصویر و فایل پروژه"
-          className="inline-flex items-center gap-1.5 rounded-md bg-accent px-2.5 py-1.5 text-xs font-medium text-white shadow-warm-xs transition hover:bg-accent-hover"
+          className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-sm font-medium text-white shadow-warm-sm transition hover:bg-accent-hover"
         >
-          <Download className="h-3.5 w-3.5" />
+          <Download className="h-4 w-4" />
           <span className="hidden sm:inline">خروجی تصویر</span>
         </button>
         <span className="hidden lg:inline-flex">

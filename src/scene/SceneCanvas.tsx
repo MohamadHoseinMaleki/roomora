@@ -312,7 +312,7 @@ const FurnitureInstance = memo(function FurnitureInstance({ item }: { item: Furn
       {selected && (
         <mesh position={[0, selBox[1] / 2 - 0.02 / item.scale, 0]}>
           <boxGeometry args={selBox} />
-          <meshBasicMaterial color="#1b5c63" wireframe transparent opacity={0.55} />
+          <meshBasicMaterial color="#a8503c" wireframe transparent opacity={0.55} />
         </mesh>
       )}
     </group>

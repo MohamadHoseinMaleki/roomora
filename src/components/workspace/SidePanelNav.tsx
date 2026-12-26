@@ -48,7 +48,7 @@ export function SidePanelNav({
               onClick={() => onSelect(item.id)}
               aria-current={active ? 'page' : undefined}
               className={[
-                'flex flex-col items-center justify-center gap-0.5 rounded-sm px-2.5 py-1.5 text-[10px] font-medium transition-colors flex-1',
+                'flex flex-col items-center justify-center gap-0.5 rounded-lg px-2.5 py-1.5 text-[10px] font-medium transition-colors flex-1',
                 active
                   ? 'bg-accent-soft text-accent'
                   : 'text-inkWarm-secondary hover:bg-surface-subtle hover:text-inkWarm',
@@ -78,7 +78,7 @@ export function SidePanelNav({
             onClick={() => onSelect(item.id)}
             aria-current={active ? 'page' : undefined}
             className={[
-              'group relative flex flex-col items-center justify-center gap-1 w-full rounded-md py-2.5 px-1 text-[10px] font-medium transition-all duration-150',
+              'group relative flex flex-col items-center justify-center gap-1 w-full rounded-xl py-3 px-1 text-[10px] font-medium transition-all duration-150',
               active
                 ? 'bg-accent-soft text-accent'
                 : 'text-inkWarm-secondary hover:bg-surface-subtle hover:text-inkWarm',

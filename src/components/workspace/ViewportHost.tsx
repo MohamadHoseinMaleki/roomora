@@ -51,7 +51,7 @@ export function ViewportHost({ mode, onModeChange }: ViewportHostProps) {
     >
       {/* Floating top HUD inside viewport */}
       <div className="pointer-events-none absolute inset-x-3.5 top-3.5 z-10 flex flex-wrap items-center justify-between gap-2">
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-warm-xs backdrop-blur-sm">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-warm-sm backdrop-blur-sm">
           <span className="h-2 w-2 shrink-0 rounded-full bg-success" aria-hidden="true" />
           <span className="text-[11px] font-semibold text-inkWarm">
             {vm.editorMode === 'bathroom' ? 'حالت حمام و سرویس' : 'چیدمان فضا'}

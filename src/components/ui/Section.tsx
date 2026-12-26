@@ -15,7 +15,7 @@ export function Section({
   hint?: string;
 }) {
   return (
-    <section className="rounded-2xl border border-line bg-surface p-4">
+    <section className="rounded-2xl border border-line bg-white p-4 shadow-warm-sm">
       <div className="mb-3 flex items-center gap-2">
         {icon && <span className="text-accent">{icon}</span>}
         <h3 className="text-sm font-bold text-inkWarm">{title}</h3>

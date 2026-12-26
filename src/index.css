@@ -22,26 +22,25 @@
 }
 
 
-/* Canonical DS v2 tokens (Task 013) — cream/white/turquoise.
-   Mirror of src/design-system/tokens.ts + tailwind.config.js.
-   Legacy dark vars above remain until the S3 component migration. */
+/* Canonical DS tokens (Task 013; palette remapped Task 020 to Agent 4
+   sand/brand). Mirror of src/design-system/tokens.ts + tailwind.config.js. */
 :root {
-  --color-canvas: #f8f6f2;
-  --color-surface: #ffffff;
-  --color-surface-subtle: #f2efe9;
-  --color-surface-muted: #ebe6dd;
-  --color-line: #e3ddd2;
-  --color-line-strong: #cfc6b8;
+  --color-canvas: #f6f1e8;
+  --color-surface: #fbf8f2;
+  --color-surface-subtle: #f6f1e8;
+  --color-surface-muted: #ede3d3;
+  --color-line: #dfd0b8;
+  --color-line-strong: #d6bfa3;
   --color-ink-warm: #1e1c19;
   --color-ink-warm-secondary: #5a554d;
   --color-ink-warm-muted: #847d73;
-  --color-accent: #1b5c63;
-  --color-accent-hover: #154a50;
-  --color-accent-soft: #e6f0f1;
-  --color-accent-border: #b6d0d3;
-  --color-terra: #b56d45;
-  --color-terra-soft: #f7ece5;
-  --shadow-warm-panel: -6px 0 24px rgba(30, 28, 25, 0.04);
+  --color-accent: #a8503c;
+  --color-accent-hover: #8a3f32;
+  --color-accent-soft: #fdf6f1;
+  --color-accent-border: #f2cdb4;
+  --color-terra: #c85f3e;
+  --color-terra-soft: #f9e8dc;
+  --shadow-warm-panel: 0 10px 40px rgba(86, 52, 32, 0.08);
 }
 
 html,
@@ -54,7 +53,7 @@ body,
 
 body {
   font-family: 'Vazirmatn', Tahoma, system-ui, sans-serif;
-  background: #f8f6f2;
+  background: #f6f1e8;
   color: #1e1c19;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -69,14 +68,14 @@ body {
 /* Custom slim scrollbar for panels */
 .scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgba(132, 125, 115, 0.45) transparent;
+  scrollbar-color: #d6bfa3 transparent;
 }
 .scroll-thin::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 .scroll-thin::-webkit-scrollbar-thumb {
-  background: rgba(132, 125, 115, 0.4);
+  background: #d6bfa3;
   border-radius: 9999px;
 }
 .scroll-thin::-webkit-scrollbar-track {
@@ -87,29 +86,30 @@ body {
 input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
+  height: 8px;
   border-radius: 9999px;
-  background: rgba(148, 163, 184, 0.25);
+  background: #ede3d3;
   outline: none;
 }
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
-  background: #1b5c63;
+  background: var(--color-accent);
   border: 3px solid #ffffff;
   cursor: pointer;
-  box-shadow: 0 1px 4px rgba(30, 28, 25, 0.25);
+  box-shadow: 0 2px 8px rgba(168, 80, 60, 0.45);
 }
 input[type='range']::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
-  background: #1b5c63;
+  background: var(--color-accent);
   border: 3px solid #ffffff;
   cursor: pointer;
+  box-shadow: 0 2px 8px rgba(168, 80, 60, 0.45);
 }
 
 /* Native color input — keep it compact and RTL safe */

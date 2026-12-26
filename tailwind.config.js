@@ -8,15 +8,15 @@ export default {
         sans: ['Vazirmatn', 'Tahoma', 'system-ui', 'sans-serif'],
       },
       colors: {
-        // Canonical DS v2 (Task 013) — cream canvas / white surfaces /
-        // turquoise accent, mirrored from src/design-system/tokens.ts.
+        // Canonical DS (Task 013; palette remapped Task 020 to Agent 4
+        // sand/brand per PM decision) — mirrored from tokens.ts.
         // Legacy `roomora`/`ink` palettes removed in S3 (Task 017) after
         // the component migration; see docs/DESIGN-SYSTEM.md §5.
-        canvas: '#f8f6f2',
-        surface: { DEFAULT: '#ffffff', subtle: '#f2efe9', muted: '#ebe6dd' },
-        line: { DEFAULT: '#e3ddd2', strong: '#cfc6b8' },
-        accent: { DEFAULT: '#1b5c63', hover: '#154a50', soft: '#e6f0f1', border: '#b6d0d3' },
-        terra: { DEFAULT: '#b56d45', soft: '#f7ece5' },
+        canvas: '#f6f1e8',
+        surface: { DEFAULT: '#fbf8f2', subtle: '#f6f1e8', muted: '#ede3d3' },
+        line: { DEFAULT: '#dfd0b8', strong: '#d6bfa3' },
+        accent: { DEFAULT: '#a8503c', hover: '#8a3f32', soft: '#fdf6f1', border: '#f2cdb4' },
+        terra: { DEFAULT: '#c85f3e', soft: '#f9e8dc' },
         inkWarm: { DEFAULT: '#1e1c19', secondary: '#5a554d', muted: '#847d73' },
         success: { DEFAULT: '#2a6f4e', soft: '#e7f3ec' },
         warning: { DEFAULT: '#8a560e', soft: '#fbf2e1' },
@@ -24,11 +24,11 @@ export default {
       },
       boxShadow: {
         // DS v2 warm shadows (canonical tokens.ts SHADOW) — additive.
-        'warm-xs': '0 1px 2px rgba(30, 28, 25, 0.04)',
-        'warm-sm': '0 2px 8px rgba(30, 28, 25, 0.05), 0 1px 2px rgba(30, 28, 25, 0.04)',
-        'warm-md': '0 8px 24px rgba(30, 28, 25, 0.07), 0 2px 6px rgba(30, 28, 25, 0.04)',
-        'warm-lg': '0 18px 44px rgba(30, 28, 25, 0.11), 0 4px 12px rgba(30, 28, 25, 0.05)',
-        'warm-panel': '-6px 0 24px rgba(30, 28, 25, 0.04)',
+        'warm-xs': '0 1px 2px rgba(86, 52, 32, 0.05)',
+        'warm-sm': '0 4px 20px rgba(86, 52, 32, 0.08)',
+        'warm-md': '0 10px 40px rgba(86, 52, 32, 0.10)',
+        'warm-lg': '0 18px 44px rgba(86, 52, 32, 0.13), 0 4px 12px rgba(86, 52, 32, 0.06)',
+        'warm-panel': '0 10px 40px rgba(86, 52, 32, 0.08)',
       },
       borderRadius: {
         // DS v2 radii (sm/md/lg added; xl value kept until S3 migration)
