@@ -1,7 +1,7 @@
 // ProjectsModal — project management for the workspace shell.
 // Canonical counterpart of moh's ProjectsModal (Task 011), rewired in
 // Task 019 (S5) to the canonical single-project autosave model:
-//   - save now        -> saveStoredProject (canonical envelope v1)
+//   - save now        -> saveActiveProject (S6 v2 library, Task 024)
 //   - export JSON     -> canonical project file
 //   - import project  -> main validation path (normalizeProject)
 //   - new project     -> workspace ConfirmDialog -> resetProject
@@ -15,9 +15,9 @@ import { createDefaultProject } from '@/store/defaults';
 import { normalizeProject } from '@/store/validation';
 import {
   getStorageStatus,
-  saveStoredProject,
   subscribeStorageStatus,
 } from '@/store/persistence/projectStorage';
+import { saveActiveProject } from '@/store/persistence/projectLibrary';
 import { reportError, safeJsonParse } from '@/lib/errors';
 import { Badge, Button, ErrorState, Modal, SuccessBanner } from '@/components/ui';
 import { downloadText, faDate, faDigits, faNum } from '@/lib/utils';
@@ -38,7 +38,7 @@ export function ProjectsModal({ open, onClose, onRequestNewProject }: ProjectsMo
   const { flash, showFlash } = useFlash();
 
   const handleSaveNow = () => {
-    const ok = saveStoredProject(project);
+    const ok = saveActiveProject(project);
     showFlash(
       ok ? 'success' : 'error',
       ok ? 'پروژه در حافظه محلی مرورگر ذخیره شد.' : 'ذخیره انجام نشد؛ حافظه مرورگر در دسترس نیست.',

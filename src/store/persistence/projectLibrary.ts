@@ -1,0 +1,547 @@
+import type { DesignProject } from '@/shared/contracts';
+import { RoomoraError, reportError, safeJsonParse } from '@/lib/errors';
+import { uid } from '@/lib/utils';
+import { createDefaultProject } from '../defaults';
+import { normalizeProject } from '../validation';
+import {
+  getProjectStorageAdapter,
+  reportStorageStatus,
+  unwrapStored,
+} from './projectStorage';
+
+// ---------------------------------------------------------------------------
+// Project library persistence (S6, Task 024) — schema v2 multi-project store.
+// ---------------------------------------------------------------------------
+// On-disk format (NEW key `roomora-projects-v2`; the canonical v1 key
+// `roomora-project-v1` is NEVER written by this module — after migration it
+// stays untouched as the rollback snapshot, see `migrateFromV1`):
+//   { "version": 2, "savedAt": <epoch>, "activeProjectId": <id>,
+//     "projects": [ <DesignProject>, ... ] }
+// Payloads are canonical DesignProject shapes — unchanged contracts; every
+// read goes through the central `normalizeProject` gate exactly like v1.
+//
+// Safety policy (PM-approved D1–D6):
+//  - Migration v1→v2 is non-destructive and verified (re-read + normalise +
+//    id/name check); the v1 key is left byte-identical.
+//  - Before every v2 overwrite, the previous payload is copied to
+//    `roomora-projects-v2.backup` (last-good slot) when it parses.
+//  - Corrupt v2 payloads are QUARANTINED to `roomora-projects-v2.corrupt-<ts>`
+//    (never silently overwritten) and loading falls back:
+//    v2 → v2 backup → v1 migration source → default project.
+//  - A future schema version (>2) is refused READ-ONLY: fallback state is
+//    used in memory, saves are rejected, and the stored bytes are untouched.
+//  - The library is never empty: deleting the last project is refused, and
+//    deleting the active project activates the most recently updated rest.
+// Status reporting shares the single StorageStatus surface from
+// projectStorage (ProjectsModal / header read it via useSyncExternalStore).
+// ---------------------------------------------------------------------------
+
+export const LIBRARY_KEY = 'roomora-projects-v2';
+export const LIBRARY_BACKUP_KEY = 'roomora-projects-v2.backup';
+export const LIBRARY_QUARANTINE_PREFIX = 'roomora-projects-v2.corrupt-';
+export const LIBRARY_SCHEMA_VERSION = 2;
+
+// --- storage adapter (keyed; test/SSR seam mirrors projectStorage) ----------
+
+export interface LibraryStorageAdapter {
+  get(key: string): string | null;
+  set(key: string, value: string): void;
+  remove(key: string): void;
+  keys(): string[];
+  readonly persistent: boolean;
+}
+
+function createMemoryLibraryAdapter(): LibraryStorageAdapter {
+  const map = new Map<string, string>();
+  return {
+    persistent: false,
+    get: (k) => map.get(k) ?? null,
+    set: (k, v) => {
+      map.set(k, v);
+    },
+    remove: (k) => {
+      map.delete(k);
+    },
+    keys: () => [...map.keys()],
+  };
+}
+
+function createDefaultLibraryAdapter(): LibraryStorageAdapter {
+  try {
+    if (typeof localStorage === 'undefined') return createMemoryLibraryAdapter();
+    const probe = '__roomora_library_probe__';
+    localStorage.setItem(probe, '1');
+    localStorage.removeItem(probe);
+    return {
+      persistent: true,
+      get: (k) => localStorage.getItem(k),
+      set: (k, v) => localStorage.setItem(k, v),
+      remove: (k) => localStorage.removeItem(k),
+      keys: () => Object.keys(localStorage),
+    };
+  } catch {
+    return createMemoryLibraryAdapter();
+  }
+}
+
+let libraryAdapter: LibraryStorageAdapter = createDefaultLibraryAdapter();
+
+/** Test/SSR seam: swap the library backend. Resets the in-memory cache. */
+export function setLibraryStorageAdapter(next: LibraryStorageAdapter): void {
+  libraryAdapter = next;
+  resetLibraryCache();
+}
+
+export function getLibraryStorageAdapter(): LibraryStorageAdapter {
+  return libraryAdapter;
+}
+
+// --- in-memory library state -------------------------------------------------
+
+export interface ProjectLibraryState {
+  projects: DesignProject[];
+  activeProjectId: string;
+}
+
+interface StoredLibraryV2 {
+  version: number;
+  savedAt: number;
+  activeProjectId: string;
+  projects: unknown[];
+}
+
+let cache: ProjectLibraryState | null = null;
+/** True when stored data is from a newer schema: saves are refused. */
+let readOnlyFutureVersion = false;
+/**
+ * Set when a corrupt payload was quarantined during the current load. The
+ * recovery notice is (re-)asserted by `finishLoad` AFTER any fallback writes
+ * (which otherwise clear `lastError` on success) so the user actually sees
+ * that a recovery happened.
+ */
+let pendingCorruptionNotice = false;
+
+/** Test seam: forget cached state (simulates an app restart). */
+export function resetLibraryCache(): void {
+  cache = null;
+  readOnlyFutureVersion = false;
+  pendingCorruptionNotice = false;
+}
+
+// --- (de)serialisation ---------------------------------------------------------
+
+export function serializeLibrary(state: ProjectLibraryState): string {
+  const envelope: StoredLibraryV2 = {
+    version: LIBRARY_SCHEMA_VERSION,
+    savedAt: Date.now(),
+    activeProjectId: state.activeProjectId,
+    projects: state.projects,
+  };
+  return JSON.stringify(envelope);
+}
+
+/**
+ * Parse a raw v2 payload. Throws RoomoraError('storage-version') for a
+ * future schema, RoomoraError('storage-shape') for anything malformed.
+ */
+export function unwrapLibrary(rawText: string): {
+  entries: unknown[];
+  activeProjectId: unknown;
+  savedAt: number | null;
+} {
+  const parsed = safeJsonParse<unknown>(rawText);
+  if (!parsed.ok) throw parsed.error;
+  const value = parsed.value;
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new RoomoraError('storage-shape', 'داده کتابخانه پروژه‌ها ساختار معتبر ندارد.');
+  }
+  const env = value as Partial<StoredLibraryV2>;
+  if (typeof env.version === 'number' && env.version > LIBRARY_SCHEMA_VERSION) {
+    throw new RoomoraError(
+      'storage-version',
+      `نسخه داده ذخیره‌شده (${env.version}) از نسخه برنامه (${LIBRARY_SCHEMA_VERSION}) جدیدتر است.`,
+    );
+  }
+  if (env.version !== LIBRARY_SCHEMA_VERSION || !Array.isArray(env.projects)) {
+    throw new RoomoraError('storage-shape', 'داده کتابخانه پروژه‌ها ساختار معتبر ندارد.');
+  }
+  return {
+    entries: env.projects,
+    activeProjectId: env.activeProjectId,
+    savedAt: typeof env.savedAt === 'number' ? env.savedAt : null,
+  };
+}
+
+function normalizeEntries(entries: unknown[]): DesignProject[] {
+  const defaults = createDefaultProject();
+  const valid: DesignProject[] = [];
+  for (const entry of entries) {
+    const result = normalizeProject(entry, defaults);
+    if (result.ok) valid.push(result.project);
+  }
+  return valid;
+}
+
+function entriesToState(entries: unknown[], activeProjectId: unknown): ProjectLibraryState | null {
+  const projects = normalizeEntries(entries);
+  if (projects.length === 0) return null;
+  const wanted = typeof activeProjectId === 'string' ? activeProjectId : null;
+  const active = projects.find((p) => p.id === wanted) ?? projects[0];
+  return { projects, activeProjectId: active.id };
+}
+
+// --- low-level read/write helpers ----------------------------------------------
+
+function safeGet(key: string): string | null {
+  try {
+    return libraryAdapter.get(key);
+  } catch (cause) {
+    reportError(cause, 'library-read');
+    reportStorageStatus({ lastError: 'خواندن داده پروژه‌ها ممکن نشد.' });
+    return null;
+  }
+}
+
+/**
+ * Write the library envelope. Before overwriting, the previous payload (when
+ * it still parses) is preserved in the backup slot. Returns success.
+ */
+function writeLibrary(state: ProjectLibraryState): boolean {
+  if (readOnlyFutureVersion) {
+    reportStorageStatus({
+      lastError: 'داده ذخیره‌شده از نسخه جدیدتری است؛ برای جلوگیری از خرابی، ذخیره انجام نشد.',
+    });
+    return false;
+  }
+  try {
+    const previous = safeGet(LIBRARY_KEY);
+    if (previous !== null && safeJsonParse(previous).ok) {
+      try {
+        libraryAdapter.set(LIBRARY_BACKUP_KEY, previous);
+      } catch (cause) {
+        // Backup failure must not block the primary write, but it is reported.
+        reportError(cause, 'library-backup-write');
+      }
+    }
+    libraryAdapter.set(LIBRARY_KEY, serializeLibrary(state));
+    reportStorageStatus({
+      lastSavedAt: Date.now(),
+      lastError: null,
+      persistent: libraryAdapter.persistent,
+    });
+    return true;
+  } catch (cause) {
+    reportError(cause, 'library-write');
+    reportStorageStatus({ lastError: 'ذخیره تغییرات در حافظه مرورگر ممکن نشد.' });
+    return false;
+  }
+}
+
+function quarantineLibrary(rawText: string): void {
+  try {
+    libraryAdapter.set(`${LIBRARY_QUARANTINE_PREFIX}${Date.now()}`, rawText);
+  } catch (cause) {
+    reportError(cause, 'library-quarantine');
+  }
+  reportError(
+    new RoomoraError('storage-corrupt', 'داده کتابخانه پروژه‌ها خراب بود و قرنطینه شد.'),
+    'library-load',
+  );
+  reportStorageStatus({
+    lastError: 'داده ذخیره‌شده پروژه‌ها خراب بود؛ نسخه سالم قبلی بازیابی شد.',
+  });
+  pendingCorruptionNotice = true;
+}
+
+/** Cache the loaded state and surface any pending corruption-recovery notice. */
+function finishLoad(state: ProjectLibraryState): ProjectLibraryState {
+  cache = state;
+  if (pendingCorruptionNotice) {
+    pendingCorruptionNotice = false;
+    reportStorageStatus({
+      lastError: 'داده ذخیره‌شده پروژه‌ها خراب بود؛ نسخه سالم قبلی بازیابی شد.',
+    });
+  }
+  return state;
+}
+
+// --- v1 → v2 migration -----------------------------------------------------------
+
+function readV1Project(): DesignProject | null {
+  let raw: string | null;
+  try {
+    raw = getProjectStorageAdapter().read();
+  } catch (cause) {
+    reportError(cause, 'library-migrate-read');
+    return null;
+  }
+  if (!raw) return null;
+  try {
+    const { candidate } = unwrapStored(raw);
+    const result = normalizeProject(candidate, createDefaultProject());
+    if (!result.ok) {
+      reportError(new RoomoraError('storage-invalid', result.errors.join(' ')), 'library-migrate');
+      reportStorageStatus({ lastError: 'داده ذخیره‌شده قبلی خوانا نبود و پروژه پیش‌فرض بارگذاری شد.' });
+      return null;
+    }
+    return result.project;
+  } catch (cause) {
+    reportError(cause, 'library-migrate');
+    reportStorageStatus({ lastError: 'داده ذخیره‌شده قبلی خوانا نبود و پروژه پیش‌فرض بارگذاری شد.' });
+    return null;
+  }
+}
+
+/**
+ * Migrate the v1 single project into a fresh v2 library: write, then verify
+ * by re-reading + normalising + id/name comparison. The v1 key is left
+ * byte-identical. Returns the migrated project (in-memory state is kept even
+ * if verification fails — the failure is reported, nothing is destroyed).
+ */
+function migrateFromV1(): ProjectLibraryState | null {
+  const project = readV1Project();
+  if (!project) return null;
+  const state: ProjectLibraryState = { projects: [project], activeProjectId: project.id };
+  const written = writeLibrary(state);
+  let verified = false;
+  if (written) {
+    const raw = safeGet(LIBRARY_KEY);
+    if (raw !== null) {
+      try {
+        const { entries } = unwrapLibrary(raw);
+        const restored = normalizeEntries(entries);
+        verified = restored.some((p) => p.id === project.id && p.name === project.name);
+      } catch {
+        verified = false;
+      }
+    }
+  }
+  if (!verified) {
+    reportError(
+      new RoomoraError('storage-migrate-verify', 'راستی‌آزمایی مهاجرت داده انجام نشد.'),
+      'library-migrate',
+    );
+    reportStorageStatus({
+      lastError: 'مهاجرت داده‌های قبلی کامل تأیید نشد؛ داده قبلی دست‌نخورده باقی ماند.',
+    });
+  }
+  return state;
+}
+
+// --- loading (fallback chain) ----------------------------------------------------
+
+function tryParseState(raw: string): ProjectLibraryState | null {
+  const { entries, activeProjectId, savedAt } = unwrapLibrary(raw);
+  const state = entriesToState(entries, activeProjectId);
+  if (state && savedAt) reportStorageStatus({ lastSavedAt: savedAt });
+  return state;
+}
+
+function loadFromBackup(): ProjectLibraryState | null {
+  const raw = safeGet(LIBRARY_BACKUP_KEY);
+  if (!raw) return null;
+  try {
+    return tryParseState(raw);
+  } catch (cause) {
+    reportError(cause, 'library-backup-load');
+    return null;
+  }
+}
+
+/**
+ * Load the library (cached after first load). Fallback chain:
+ * v2 → v2 backup → v1 migration → default project. Never throws. A future
+ * schema version flips the module to read-only (see header policy).
+ */
+export function loadLibrary(): ProjectLibraryState {
+  if (cache) return cache;
+
+  const defaultState = (): ProjectLibraryState => {
+    const fresh = createDefaultProject();
+    return { projects: [fresh], activeProjectId: fresh.id };
+  };
+
+  const raw = safeGet(LIBRARY_KEY);
+  if (raw !== null) {
+    try {
+      const state = tryParseState(raw);
+      if (state) return finishLoad(state);
+      // Parsed but no salvageable project — treat as corrupt.
+      quarantineLibrary(raw);
+    } catch (cause) {
+      if (cause instanceof RoomoraError && cause.code === 'storage-version') {
+        readOnlyFutureVersion = true;
+        reportError(cause, 'library-load');
+        reportStorageStatus({ lastError: cause.message });
+        const backup = loadFromBackup();
+        if (backup) return finishLoad(backup);
+        const v1 = readV1Project();
+        if (v1) return finishLoad({ projects: [v1], activeProjectId: v1.id });
+        return finishLoad(defaultState());
+      }
+      quarantineLibrary(raw);
+    }
+    const backup = loadFromBackup();
+    if (backup) return finishLoad(backup);
+    const migrated = migrateFromV1();
+    if (migrated) return finishLoad(migrated);
+    return finishLoad(defaultState());
+  }
+
+  // No v2 payload yet: restore backup if present, else migrate v1, else default.
+  const backup = loadFromBackup();
+  if (backup) return finishLoad(backup);
+  const migrated = migrateFromV1();
+  if (migrated) return finishLoad(migrated);
+  return finishLoad(defaultState());
+}
+
+/** The active project for store boot. Never throws. */
+export function loadActiveProject(): DesignProject {
+  const state = loadLibrary();
+  return state.projects.find((p) => p.id === state.activeProjectId) ?? state.projects[0];
+}
+
+export function getLibraryState(): ProjectLibraryState {
+  const state = loadLibrary();
+  return { projects: [...state.projects], activeProjectId: state.activeProjectId };
+}
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  kind: DesignProject['kind'];
+  width: number;
+  depth: number;
+  furnitureCount: number;
+  updatedAt: number;
+  isActive: boolean;
+}
+
+/** Derived list metadata (single source of truth stays the payloads). */
+export function getProjectSummaries(): ProjectSummary[] {
+  const state = loadLibrary();
+  return state.projects.map((p) => ({
+    id: p.id,
+    name: p.name,
+    kind: p.kind,
+    width: p.dimensions.width,
+    depth: p.dimensions.depth,
+    furnitureCount: p.furniture.length,
+    updatedAt: p.updatedAt,
+    isActive: p.id === state.activeProjectId,
+  }));
+}
+
+// --- active-project save (autosave backend) --------------------------------------
+
+/**
+ * Persist the currently active project (autosave / save-now path). The entry
+ * matching `project.id` is replaced; an unknown id (e.g. a freshly imported
+ * project before the S6 UI layer exists) is appended and made active — the
+ * previous library content is preserved, never overwritten.
+ */
+export function saveActiveProject(project: DesignProject): boolean {
+  const state = loadLibrary();
+  const next: ProjectLibraryState = {
+    activeProjectId: project.id,
+    projects: state.projects.some((p) => p.id === project.id)
+      ? state.projects.map((p) => (p.id === project.id ? project : p))
+      : [...state.projects, project],
+  };
+  cache = next;
+  return writeLibrary(next);
+}
+
+// --- library operations (module level; store/UI wiring lands in Commit B) --------
+
+function replaceEntry(state: ProjectLibraryState, project: DesignProject): ProjectLibraryState {
+  return {
+    activeProjectId: state.activeProjectId,
+    projects: state.projects.map((p) => (p.id === project.id ? project : p)),
+  };
+}
+
+/** Create a new project from the default template (decision D2) and activate it. */
+export function createLibraryProject(): DesignProject {
+  const state = loadLibrary();
+  const project = createDefaultProject();
+  cache = {
+    projects: [...state.projects, project],
+    activeProjectId: project.id,
+  };
+  writeLibrary(cache);
+  return project;
+}
+
+/** Switch the active project. Returns null when the id is unknown. */
+export function openLibraryProject(id: string): DesignProject | null {
+  const state = loadLibrary();
+  const target = state.projects.find((p) => p.id === id);
+  if (!target) return null;
+  cache = { projects: state.projects, activeProjectId: id };
+  writeLibrary(cache);
+  return target;
+}
+
+/**
+ * Deep-copy a project: new project id, name + « (کپی)», fresh timestamps,
+ * and regenerated furniture item ids (decision D3). Source is untouched.
+ * The copy is NOT activated (matches the moh stack's behaviour).
+ */
+export function duplicateLibraryProject(id: string): DesignProject | null {
+  const state = loadLibrary();
+  const source = state.projects.find((p) => p.id === id);
+  if (!source) return null;
+  const now = Date.now();
+  const copy: DesignProject = {
+    ...source,
+    id: uid(),
+    name: `${source.name} (کپی)`,
+    createdAt: now,
+    updatedAt: now,
+    dimensions: { ...source.dimensions },
+    wall: { ...source.wall },
+    floor: { ...source.floor },
+    curtain: { ...source.curtain },
+    bathroom: { ...source.bathroom },
+    furniture: source.furniture.map((item) => ({
+      ...item,
+      id: uid(),
+      position: [item.position[0], item.position[1], item.position[2]] as DesignProject['furniture'][number]['position'],
+    })),
+  };
+  cache = { activeProjectId: state.activeProjectId, projects: [...state.projects, copy] };
+  writeLibrary(cache);
+  return copy;
+}
+
+/** Rename any library entry (active or not). Empty names are refused. */
+export function renameLibraryProject(id: string, name: string): boolean {
+  const trimmed = name.trim();
+  if (!trimmed) return false;
+  const state = loadLibrary();
+  const existing = state.projects.find((p) => p.id === id);
+  if (!existing) return false;
+  cache = replaceEntry(state, { ...existing, name: trimmed, updatedAt: Date.now() });
+  return writeLibrary(cache);
+}
+
+/**
+ * Delete a project. Guards: unknown id → false; the last remaining project
+ * can never be deleted → false. Deleting the active project activates the
+ * most recently updated remaining project.
+ */
+export function deleteLibraryProject(id: string): boolean {
+  const state = loadLibrary();
+  if (!state.projects.some((p) => p.id === id)) return false;
+  if (state.projects.length <= 1) return false;
+  const remaining = state.projects.filter((p) => p.id !== id);
+  let activeProjectId = state.activeProjectId;
+  if (activeProjectId === id) {
+    const mostRecent = remaining.reduce((a, b) => (b.updatedAt > a.updatedAt ? b : a));
+    activeProjectId = mostRecent.id;
+  }
+  cache = { projects: remaining, activeProjectId };
+  return writeLibrary(cache);
+}

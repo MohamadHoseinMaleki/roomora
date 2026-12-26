@@ -14,7 +14,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useRoomoraStore } from '@/store/useRoomoraStore';
-import { saveStoredProject } from '@/store/persistence/projectStorage';
+import { saveActiveProject } from '@/store/persistence/projectLibrary';
 import { IconButton } from '@/components/ui';
 import type { EditorTabId, ShellViewportMode } from '@/integration/mohUiAdapter';
 import { buildShellViewModel, normalizeDeg, shellEditToPatch } from '@/integration/mohUiAdapter';
@@ -103,7 +103,7 @@ export function EditorWorkspace() {
 
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        if (saveStoredProject(project)) {
+        if (saveActiveProject(project)) {
           setJustSaved(true);
           if (savedTimer.current !== null) window.clearTimeout(savedTimer.current);
           savedTimer.current = window.setTimeout(() => setJustSaved(false), 2500);

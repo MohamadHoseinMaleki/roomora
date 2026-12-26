@@ -105,6 +105,15 @@ function setStatus(patch: Partial<StorageStatus>): void {
   status = { ...status, ...patch };
   notifyStatus();
 }
+
+/**
+ * Status reporting seam for the S6 library module (`projectLibrary.ts`),
+ * which shares this single observable status object with the v1 writer.
+ * Additive export — the v1 API surface is unchanged.
+ */
+export function reportStorageStatus(patch: Partial<StorageStatus>): void {
+  setStatus(patch);
+}
 function notifyStatus(): void {
   statusListeners.forEach((fn) => fn());
 }
@@ -216,9 +225,14 @@ export function clearStoredProject(): void {
  */
 export function attachProjectPersistence(
   store: StoreApi<RoomoraStore>,
-  opts: { debounceMs?: number } = {},
+  opts: {
+    debounceMs?: number;
+    /** Persistence backend for the active project (S6: the v2 library). */
+    saver?: (project: DesignProject) => boolean;
+  } = {},
 ): () => void {
   const debounceMs = opts.debounceMs ?? SAVE_DEBOUNCE_MS;
+  const saver = opts.saver ?? saveStoredProject;
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   const flush = () => {
@@ -226,7 +240,7 @@ export function attachProjectPersistence(
       clearTimeout(timer);
       timer = null;
     }
-    saveStoredProject(store.getState().project);
+    saver(store.getState().project);
   };
 
   const unsubscribe = store.subscribe((state, prev) => {
