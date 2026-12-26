@@ -36,3 +36,7 @@ dist-ssr
 .npm
 .pki
 dist
+
+# Agent-local publish artifacts (Task 005 push prep)
+.ssh/
+roomora.bundle
