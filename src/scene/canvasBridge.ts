@@ -56,19 +56,25 @@ function downloadBlob(blob: Blob, filename: string): void {
  * Capture the live 3D viewport as a real PNG download of the actual canvas
  * the user sees (never a schematic or substitute render). `scale` 1/2/3
  * multiplies the current drawing-buffer resolution; the effective scale is
- * clamped so no dimension exceeds MAX_CAPTURE_DIMENSION. The renderer
- * pixel ratio/size are restored exactly afterwards and the scene is
- * re-rendered, so export never changes the project or leaves the viewport
- * altered. Resolves `false` (never throws) when the engine is unavailable,
- * the capture fails, or the blob is not a PNG — callers must not claim
- * success on `false`.
+ * clamped so no dimension exceeds MAX_CAPTURE_DIMENSION — including
+ * DOWNSCALING below 1x when the initial buffer already exceeds the cap.
+ * The renderer pixel ratio/size are restored exactly afterwards and the
+ * scene is re-rendered, so export never changes the project or leaves the
+ * viewport altered. Both the renderer AND `renderFrame` are required: a
+ * capture without the latest-frame guarantee must never report success.
+ * Resolves `false` (never throws, never downloads) when the engine or
+ * render callback is unavailable, the capture fails, or the blob is not
+ * a PNG — callers must not claim success on `false`.
  */
 export async function exportCanvasPNG(
   filename = 'roomora-design.png',
   scale: PngExportScale = 1,
 ): Promise<boolean> {
   const renderer = canvasBridge.renderer;
-  if (!renderer) return false;
+  const renderFrame = canvasBridge.renderFrame;
+  // Both halves of the registration are mandatory: without renderFrame we
+  // cannot guarantee the captured frame includes the latest scene state.
+  if (!renderer || !renderFrame) return false;
   const canvas = renderer.domElement;
   if (!canvas || canvas.width === 0 || canvas.height === 0) return false;
 
@@ -79,20 +85,32 @@ export async function exportCanvasPNG(
 
   const bufferWidth = cssWidth * originalPixelRatio;
   const bufferHeight = cssHeight * originalPixelRatio;
+  // The cap applies in ALL conditions: when the initial buffer already
+  // exceeds MAX_CAPTURE_DIMENSION the effective scale drops below 1 and
+  // the capture is downscaled (aspect preserved, uniform factor).
   const effectiveScale = Math.min(
-    Math.max(1, scale),
+    scale,
     MAX_CAPTURE_DIMENSION / bufferWidth,
     MAX_CAPTURE_DIMENSION / bufferHeight,
   );
-  const scaled = effectiveScale > 1.01;
+  const scaled = Math.abs(effectiveScale - 1) > 0.01;
 
   const renderLatest = () => {
-    canvasBridge.renderFrame?.();
+    renderFrame();
   };
 
   try {
     if (scaled) {
-      renderer.setPixelRatio(originalPixelRatio * effectiveScale);
+      let targetPixelRatio = originalPixelRatio * effectiveScale;
+      // Float rounding must never push a rounded buffer dimension over
+      // the cap — shrink the ratio until both rounded sizes fit.
+      while (
+        Math.round(cssWidth * targetPixelRatio) > MAX_CAPTURE_DIMENSION ||
+        Math.round(cssHeight * targetPixelRatio) > MAX_CAPTURE_DIMENSION
+      ) {
+        targetPixelRatio *= 0.999;
+      }
+      renderer.setPixelRatio(targetPixelRatio);
       renderer.setSize(cssWidth, cssHeight, false);
     }
     // Guarantee the captured frame includes the latest scene state.

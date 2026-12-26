@@ -159,3 +159,53 @@ describe('exportCanvasPNG — capture behaviour', () => {
     expect(fake.getPr()).toBe(1);
   });
 });
+
+// Task 027 (Commit C final QA fix): renderFrame is mandatory, and the
+// 8192px cap is absolute — including downscaling an oversized buffer.
+describe('final QA hardening (Task 027)', () => {
+  it('refuses capture when renderFrame is missing: no toBlob, no download, renderer untouched', async () => {
+    const fake = installFake();
+    canvasBridge.renderFrame = null; // renderer present, latest-frame guarantee absent
+
+    await expect(exportCanvasPNG('x.png', 2)).resolves.toBe(false);
+    expect(fake.calls).not.toContain('toBlob');
+    expect((URL as unknown as { createObjectURL: ReturnType<typeof vi.fn> }).createObjectURL).not.toHaveBeenCalled();
+    expect(fake.prHistory).toEqual([1]); // never resized
+    expect(fake.canvas.width).toBe(800);
+  });
+
+  it('downscales an oversized initial buffer (>8192px) at 1x and preserves aspect', async () => {
+    const fake = installFake({ cssWidth: 12000, cssHeight: 3000 });
+    await expect(exportCanvasPNG('huge.png', 1)).resolves.toBe(true);
+    const size = fake.captureSizes[0];
+    expect(size.w).toBeLessThanOrEqual(8192);
+    expect(size.h).toBeLessThanOrEqual(8192);
+    expect(size.w).toBeCloseTo(8192, 0);
+    expect(size.w / size.h).toBeCloseTo(12000 / 3000, 2); // aspect preserved
+    // Fully restored afterwards.
+    expect(fake.getPr()).toBe(1);
+    expect(fake.canvas.width).toBe(12000);
+    expect(fake.canvas.height).toBe(3000);
+  });
+
+  it('still caps at 8192 when an oversized buffer is requested at 3x', async () => {
+    const fake = installFake({ cssWidth: 12000, cssHeight: 3000 });
+    await expect(exportCanvasPNG('huge.png', 3)).resolves.toBe(true);
+    const size = fake.captureSizes[0];
+    expect(size.w).toBeLessThanOrEqual(8192);
+    expect(size.h).toBeLessThanOrEqual(8192);
+    expect(size.w / size.h).toBeCloseTo(4, 2);
+    expect(fake.getPr()).toBe(1);
+    expect(fake.canvas.width).toBe(12000);
+  });
+
+  it('restores pixel ratio and size after a failed oversized capture', async () => {
+    const fake = installFake({ cssWidth: 12000, cssHeight: 3000, blob: null });
+    await expect(exportCanvasPNG('huge.png', 1)).resolves.toBe(false);
+    expect(fake.captureSizes[0].w).toBeLessThanOrEqual(8192); // attempt itself was capped
+    expect(fake.getPr()).toBe(1);
+    expect(fake.canvas.width).toBe(12000);
+    expect(fake.canvas.height).toBe(3000);
+    expect((URL as unknown as { createObjectURL: ReturnType<typeof vi.fn> }).createObjectURL).not.toHaveBeenCalled();
+  });
+});
