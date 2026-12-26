@@ -20,8 +20,6 @@ import {
   LayoutGrid,
   PanelLeftClose,
   PanelLeftOpen,
-  PanelRightClose,
-  PanelRightOpen,
   RotateCcw,
 } from 'lucide-react';
 import { useRoomoraStore } from '@/store/useRoomoraStore';
@@ -36,8 +34,6 @@ export interface TopToolbarProps {
   viewportMode: ShellViewportMode;
   panelOpen: boolean;
   onTogglePanel: () => void;
-  inspectorOpen: boolean;
-  onToggleInspector: () => void;
   onOpenProjects: () => void;
   onOpenExport: () => void;
   onResetRequest: () => void;
@@ -47,8 +43,6 @@ export function TopToolbar({
   viewportMode,
   panelOpen,
   onTogglePanel,
-  inspectorOpen,
-  onToggleInspector,
   onOpenProjects,
   onOpenExport,
   onResetRequest,
@@ -194,15 +188,6 @@ export function TopToolbar({
           <Download className="h-4 w-4" />
           <span className="hidden sm:inline">خروجی تصویر</span>
         </button>
-        <span className="hidden lg:inline-flex">
-          <IconButton
-            label={inspectorOpen ? 'بستن پنل مشخصات شیء' : 'باز کردن پنل مشخصات شیء'}
-            size="sm"
-            onClick={onToggleInspector}
-          >
-            {inspectorOpen ? <PanelRightClose className="h-4 w-4" /> : <PanelRightOpen className="h-4 w-4" />}
-          </IconButton>
-        </span>
       </div>
     </header>
   );

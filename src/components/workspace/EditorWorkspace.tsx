@@ -30,7 +30,6 @@ import { RoomPanel } from './panels/RoomPanel';
 import { MaterialPanel } from './panels/MaterialPanel';
 import { CurtainPanel } from './panels/CurtainPanel';
 import { BathroomPanel } from './panels/BathroomPanel';
-import { SelectedObjectPanel } from './panels/SelectedObjectPanel';
 import { ConfirmDialog } from './modals/ConfirmDialog';
 import { ExportModal } from './modals/ExportModal';
 import { ProjectsModal } from './modals/ProjectsModal';
@@ -75,12 +74,12 @@ export function EditorWorkspace() {
   const selectedId = useRoomoraStore((s) => s.selectedId);
   const updateItem = useRoomoraStore((s) => s.updateItem);
   const removeItem = useRoomoraStore((s) => s.removeItem);
+  const select = useRoomoraStore((s) => s.select);
   const resetProject = useRoomoraStore((s) => s.resetProject);
   const engineConnected = useEngineConnected();
 
   const [activeTab, setActiveTab] = useState<EditorTabId>('room');
   const [panelOpen, setPanelOpen] = useState(false);
-  const [inspectorOpen, setInspectorOpen] = useState(true);
   const [viewportMode, setViewportMode] = useState<ShellViewportMode>('scene3d');
   const [projectsOpen, setProjectsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
@@ -109,6 +108,11 @@ export function EditorWorkspace() {
           if (savedTimer.current !== null) window.clearTimeout(savedTimer.current);
           savedTimer.current = window.setTimeout(() => setJustSaved(false), 2500);
         }
+        return;
+      }
+
+      if (e.key === 'Escape' && !isEditable && !modalOpen) {
+        select(null);
         return;
       }
 
@@ -142,7 +146,7 @@ export function EditorWorkspace() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [project, selectedId, updateItem, removeItem, modalOpen]);
+  }, [project, selectedId, select, updateItem, removeItem, modalOpen]);
 
   useEffect(
     () => () => {
@@ -204,8 +208,6 @@ export function EditorWorkspace() {
         viewportMode={viewportMode}
         panelOpen={panelOpen}
         onTogglePanel={() => setPanelOpen((v) => !v)}
-        inspectorOpen={inspectorOpen}
-        onToggleInspector={() => setInspectorOpen((v) => !v)}
         onOpenProjects={() => setProjectsOpen(true)}
         onOpenExport={() => setExportOpen(true)}
         onResetRequest={requestResetDesign}
@@ -264,31 +266,11 @@ export function EditorWorkspace() {
         {/* Expansive Center Viewport Integration Area */}
         <ViewportHost mode={viewportMode} onModeChange={setViewportMode} />
 
-        {/* Desktop Left-Side Dedicated Selected Object Inspector (RTL End edge).
-            PLACEMENT FROZEN by PM decision (Task 020): the inspector stays in
-            this left aside until the PM supplies their own placement design.
-            Content lives in SelectedObjectPanel (store-only seam) so a future
-            relocation is a layout-only change in this file — no store/engine
-            logic is involved. Do not restructure without PM approval. */}
-        {inspectorOpen && (
-          <aside
-            aria-label="پنل مشخصات شیء انتخاب‌شده"
-            className="z-20 hidden w-[276px] shrink-0 flex-col border-r border-line bg-surface min-h-0 lg:flex"
-          >
-            <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line px-4 py-3.5">
-              <div>
-                <h2 className="text-sm font-bold text-inkWarm">مشخصات شیء</h2>
-                <p className="mt-0.5 text-[11px] text-inkWarm-muted">موقعیت، چرخش، مقیاس و رنگ</p>
-              </div>
-              <IconButton label="بستن پنل مشخصات" size="sm" onClick={() => setInspectorOpen(false)}>
-                <X className="h-4 w-4" />
-              </IconButton>
-            </div>
-            <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-4">
-              <SelectedObjectPanel />
-            </div>
-          </aside>
-        )}
+        {/* Selected-object Inspector: unified floating card (Task 021),
+            rendered by ViewportHost via InspectorSlot in both view modes.
+            Placement seam lives in workspace/inspector/InspectorSlot.tsx —
+            relocating it later touches that wrapper only, never the store. */}
+
       </div>
 
       <StatusBar

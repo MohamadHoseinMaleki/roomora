@@ -16,7 +16,7 @@ import {
 import { CanonicalSceneViewport } from '@/integration/engineSceneAdapter';
 import { faNum } from '@/lib/utils';
 import { SchematicRoomPreview } from './SchematicRoomPreview';
-import { FurnitureInspectorBar } from './FurnitureInspectorBar';
+import { InspectorSlot } from './inspector/InspectorSlot';
 
 export interface ViewportHostProps {
   mode: ShellViewportMode;
@@ -80,8 +80,9 @@ export function ViewportHost({ mode, onModeChange }: ViewportHostProps) {
       </div>
 
       {mode === 'scene3d' ? (
-        <div className="h-full w-full">
+        <div className="relative h-full w-full">
           <CanonicalSceneViewport />
+          <InspectorSlot />
         </div>
       ) : (
         <div className="relative h-full w-full bg-surface-subtle/60 p-3 pt-16 sm:p-4 sm:pt-16">
@@ -97,7 +98,7 @@ export function ViewportHost({ mode, onModeChange }: ViewportHostProps) {
             onMove={moveItem}
             onRotate={rotateItem}
           />
-          <FurnitureInspectorBar />
+          <InspectorSlot />
         </div>
       )}
     </main>
