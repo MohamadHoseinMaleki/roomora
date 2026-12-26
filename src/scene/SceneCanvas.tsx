@@ -328,10 +328,22 @@ const FurnitureInstance = memo(function FurnitureInstance({ item }: { item: Furn
           ref={controlsRef}
           object={groupNode}
           mode={transformMode}
-          showY={transformMode !== 'translate'}
+          // Scale is uniform in the data contract (scalar `scale`), so the
+          // gizmo exposes exactly ONE handle in scale mode: X. three.js
+          // hides every handle whose name contains a hidden axis — with
+          // showY/showZ off, the Y/Z arrows, XY/XZ planes and the centre
+          // handle all disappear, leaving only X to drive the uniform
+          // scalar (onObjectChange/buildPatchFromGroup read g.scale.x and
+          // setScalar it). Previously Y/Z handles were visible but dead:
+          // they changed scale.y/scale.z, which the scalar read discarded.
+          // translate: X+Z (floor plane) · rotate: all · scale: X only.
+          showX
+          showY={transformMode === 'rotate'}
+          showZ={transformMode !== 'scale'}
           size={1.05}
           translationSnap={0.05}
           rotationSnap={Math.PI / 12}
+          scaleSnap={0.05}
           onObjectChange={onObjectChange}
           onMouseDown={() => setDragging(true)}
           onMouseUp={onMouseUp}
