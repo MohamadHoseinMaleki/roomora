@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { IconButton } from './IconButton';
 
@@ -20,6 +20,9 @@ const sizeClasses = {
   xl: 'max-w-4xl',
 };
 
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Modal({
   open,
   onClose,
@@ -29,13 +32,48 @@ export function Modal({
   footer,
   children,
 }: ModalProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const restoreFocusRef = useRef<Element | null>(null);
+
   useEffect(() => {
     if (!open) return;
+    // Remember where focus was so it can be restored on close (a11y).
+    restoreFocusRef.current = document.activeElement;
+    const panel = panelRef.current;
+    // Move focus into the dialog: first focusable control, else the panel.
+    const focusables = panel?.querySelectorAll<HTMLElement>(FOCUSABLE);
+    (focusables?.[0] ?? panel)?.focus();
+
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+      if (e.key === 'Tab' && panel) {
+        // Simple focus trap: keep Tab cycling inside the dialog.
+        const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+          (el) => !el.hasAttribute('disabled'),
+        );
+        if (items.length === 0) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      const target = restoreFocusRef.current;
+      if (target instanceof HTMLElement && document.contains(target)) {
+        target.focus();
+      }
+    };
   }, [open, onClose]);
 
   if (!open) return null;
@@ -52,8 +90,10 @@ export function Modal({
         onClick={onClose}
       />
       <div
+        ref={panelRef}
+        tabIndex={-1}
         className={[
-          'relative z-10 w-full rounded-[22px] bg-surface border border-line shadow-warm-lg overflow-hidden animate-modal-in flex flex-col max-h-[90vh]',
+          'relative z-10 w-full rounded-[22px] bg-surface border border-line shadow-warm-lg overflow-hidden animate-modal-in flex flex-col max-h-[90vh] focus:outline-none',
           sizeClasses[size],
         ].join(' ')}
       >
