@@ -5,13 +5,19 @@
 // file (same payload ProjectPanel exported; re-importable through the
 // main normalizeProject validation path). Moh's design-sheet renderer
 // does not exist in the canonical stack and is not faked.
+//
+// Task 026 (S6 Commit C): PNG capture is the REAL live 3D viewport —
+// canvasBridge forces a fresh frame before capture and supports 1x/2x/3x
+// resolution (aspect preserved, renderer restored afterwards). Success is
+// only claimed after the capture promise resolves true; every failure
+// path (no engine, capture error, non-PNG blob) shows an honest error.
 import { useState } from 'react';
 import { Camera, FileJson } from 'lucide-react';
 import { useRoomoraStore } from '@/store/useRoomoraStore';
-import { exportCanvasPNG } from '@/scene/canvasBridge';
+import { exportCanvasPNG, type PngExportScale } from '@/scene/canvasBridge';
 import { useEngineConnected } from '@/integration/useEngineConnected';
 import { Badge, Button, ErrorState, Modal, SuccessBanner } from '@/components/ui';
-import { downloadText } from '@/lib/utils';
+import { downloadText, faDigits } from '@/lib/utils';
 import { useFlash } from './useFlash';
 
 export interface ExportModalProps {
@@ -19,20 +25,50 @@ export interface ExportModalProps {
   onClose: () => void;
 }
 
+const SCALE_OPTIONS: { value: PngExportScale; label: string }[] = [
+  { value: 1, label: 'اندازه نمایش' },
+  { value: 2, label: `${faDigits(2)} برابر` },
+  { value: 3, label: `${faDigits(3)} برابر` },
+];
+
+/** Filesystem-safe-ish project slug for download names (Persian kept). */
+function projectSlug(name: string): string {
+  const cleaned = name
+    .trim()
+    .split('')
+    .filter((ch) => ch >= ' ' && !'/\\:*?"<>|'.includes(ch))
+    .join('')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+  return cleaned || 'roomora';
+}
+
 export function ExportModal({ open, onClose }: ExportModalProps) {
   const project = useRoomoraStore((s) => s.project);
   const engineConnected = useEngineConnected();
   const { flash, showFlash } = useFlash();
   const [busy, setBusy] = useState(false);
+  const [scale, setScale] = useState<PngExportScale>(1);
 
-  const handleExportImage = () => {
+  const handleExportImage = async () => {
+    if (busy) return;
     setBusy(true);
-    const ok = exportCanvasPNG(`roomora-${Date.now()}.png`);
-    setBusy(false);
-    if (ok) {
-      showFlash('success', 'تصویر صحنه سه‌بعدی دانلود شد.');
-    } else {
-      showFlash('error', 'موتور سه‌بعدی هنوز آماده نیست؛ به نمای سه‌بعدی بروید و دوباره تلاش کنید.');
+    try {
+      const suffix = scale > 1 ? `-x${scale}` : '';
+      const filename = `${projectSlug(project.name)}-${Date.now()}${suffix}.png`;
+      const ok = await exportCanvasPNG(filename, scale);
+      if (ok) {
+        showFlash('success', 'تصویر صحنه سه‌بعدی دانلود شد.');
+      } else {
+        showFlash(
+          'error',
+          'خروجی تصویر انجام نشد؛ مطمئن شوید نمای سه‌بعدی آماده است و دوباره تلاش کنید.',
+        );
+      }
+    } catch {
+      showFlash('error', 'خروجی تصویر انجام نشد؛ مطمئن شوید نمای سه‌بعدی آماده است و دوباره تلاش کنید.');
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -55,6 +91,35 @@ export function ExportModal({ open, onClose }: ExportModalProps) {
           <Badge tone={engineConnected ? 'success' : 'warning'}>
             {engineConnected ? 'رندر WebGL آماده' : 'در انتظار نمای سه‌بعدی'}
           </Badge>
+        </div>
+
+        <div>
+          <span className="mb-1.5 block text-xs text-inkWarm-muted">کیفیت خروجی</span>
+          <div
+            className="flex rounded-full border border-line bg-white p-1"
+            role="group"
+            aria-label="مقیاس وضوح خروجی PNG"
+          >
+            {SCALE_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={scale === option.value}
+                disabled={!engineConnected || busy}
+                onClick={() => setScale(option.value)}
+                className={`flex-1 rounded-full px-3 py-1.5 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
+                  scale === option.value
+                    ? 'bg-accent text-white'
+                    : 'text-inkWarm-secondary hover:bg-surface-subtle'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1.5 text-[11px] leading-relaxed text-inkWarm-muted">
+            کادر و نسبت تصویر صحنه ثابت می‌ماند؛ گزینه‌های بالاتر فقط وضوح تصویر را بیشتر می‌کنند.
+          </p>
         </div>
 
         <div className="grid gap-2 sm:grid-cols-2">

@@ -3,20 +3,17 @@
 import { useEffect, useState } from 'react';
 import { canvasBridge } from '@/scene/canvasBridge';
 
-/** True once the canonical SceneCanvas has registered a live renderer. */
+/**
+ * True while the canonical SceneCanvas has a live renderer registered.
+ * Bidirectional (S6 Commit C): also flips back to false when the canvas
+ * unmounts (schematic mode), so export UI never shows a stale "ready".
+ */
 export function useEngineConnected(): boolean {
   const [connected, setConnected] = useState<boolean>(() => canvasBridge.renderer !== null);
   useEffect(() => {
-    if (canvasBridge.renderer) {
-      setConnected(true);
-      return undefined;
-    }
-    const id = window.setInterval(() => {
-      if (canvasBridge.renderer) {
-        setConnected(true);
-        window.clearInterval(id);
-      }
-    }, 300);
+    const sync = () => setConnected(canvasBridge.renderer !== null);
+    sync();
+    const id = window.setInterval(sync, 300);
     return () => window.clearInterval(id);
   }, []);
   return connected;

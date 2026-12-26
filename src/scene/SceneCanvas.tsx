@@ -45,10 +45,24 @@ const clampXZ = clampXZInsideRoom;
 /** Registers a dimension-aware camera reset + renderer into the bridge. */
 function CameraBridge() {
   const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
   const controls = useThree((s) => s.controls) as unknown as {
     target: THREE.Vector3;
     update: () => void;
   } | null;
+
+  // Explicit latest-frame render for PNG export (S6 Commit C): registers a
+  // closure over the live gl/scene/camera so canvasBridge can force a fresh
+  // frame of the current state immediately before capture.
+  useEffect(() => {
+    canvasBridge.renderFrame = () => {
+      gl.render(scene, camera);
+    };
+    return () => {
+      canvasBridge.renderFrame = null;
+    };
+  }, [gl, scene, camera]);
 
   useEffect(() => {
     if (!controls) return;
@@ -480,6 +494,17 @@ function ViewportControls({
 export function SceneCanvas() {
   const select = useRoomoraStore((s) => s.select);
   const [wallVisibility, setWallVisibility] = useState<WallVisibilityMode>('open');
+
+  // The bridge registration (onCreated below) must not outlive this canvas:
+  // on unmount (e.g. switching to schematic) clear it so export honestly
+  // reports "engine unavailable" instead of capturing a disposed canvas.
+  useEffect(
+    () => () => {
+      canvasBridge.renderer = null;
+      canvasBridge.renderFrame = null;
+    },
+    [],
+  );
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-canvas">

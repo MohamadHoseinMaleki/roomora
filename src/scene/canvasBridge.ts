@@ -2,32 +2,120 @@ import type * as THREE from 'three';
 
 /**
  * Bridge between the 3D canvas and plain DOM/UI code.
- * SceneCanvas registers the renderer + camera reset here so header
- * actions (PNG export, reset view) can reach the WebGL canvas.
+ *
+ * SceneCanvas registers the live renderer plus an explicit `renderFrame`
+ * callback (S6 Commit C) so PNG export can:
+ *  1. force a fresh frame of the LATEST state right before capture
+ *     (no reliance on whichever frame happened to be presented last), and
+ *  2. temporarily render at a higher pixel ratio for 1x/2x/3x output,
+ *     restoring the exact previous pixel ratio/size afterwards and
+ *     re-rendering so the on-screen canvas is never left blank or stale.
  * The canvas is created with preserveDrawingBuffer, so toBlob is safe.
+ * Registration is cleared on SceneCanvas unmount — a null renderer means
+ * "no live 3D viewport" (e.g. schematic mode) and export must refuse.
  */
 export const canvasBridge: {
   renderer: THREE.WebGLRenderer | null;
   resetView: (() => void) | null;
+  /** Synchronously render the current scene/camera (latest state). */
+  renderFrame: (() => void) | null;
 } = {
   renderer: null,
   resetView: null,
+  renderFrame: null,
 };
 
-export function exportCanvasPNG(filename = 'roomora-design.png'): boolean {
-  const { renderer } = canvasBridge;
+/** Capture scale relative to the current drawing-buffer resolution. */
+export type PngExportScale = 1 | 2 | 3;
+
+/** Hard cap for any single capture dimension (guards gigapixel buffers). */
+const MAX_CAPTURE_DIMENSION = 8192;
+
+function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    try {
+      canvas.toBlob((blob) => resolve(blob), 'image/png');
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function downloadBlob(blob: Blob, filename: string): void {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+/**
+ * Capture the live 3D viewport as a real PNG download of the actual canvas
+ * the user sees (never a schematic or substitute render). `scale` 1/2/3
+ * multiplies the current drawing-buffer resolution; the effective scale is
+ * clamped so no dimension exceeds MAX_CAPTURE_DIMENSION. The renderer
+ * pixel ratio/size are restored exactly afterwards and the scene is
+ * re-rendered, so export never changes the project or leaves the viewport
+ * altered. Resolves `false` (never throws) when the engine is unavailable,
+ * the capture fails, or the blob is not a PNG — callers must not claim
+ * success on `false`.
+ */
+export async function exportCanvasPNG(
+  filename = 'roomora-design.png',
+  scale: PngExportScale = 1,
+): Promise<boolean> {
+  const renderer = canvasBridge.renderer;
   if (!renderer) return false;
   const canvas = renderer.domElement;
-  canvas.toBlob((blob) => {
-    if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  }, 'image/png');
-  return true;
+  if (!canvas || canvas.width === 0 || canvas.height === 0) return false;
+
+  const originalPixelRatio = renderer.getPixelRatio();
+  const cssWidth = canvas.clientWidth || Math.round(canvas.width / originalPixelRatio);
+  const cssHeight = canvas.clientHeight || Math.round(canvas.height / originalPixelRatio);
+  if (cssWidth <= 0 || cssHeight <= 0) return false;
+
+  const bufferWidth = cssWidth * originalPixelRatio;
+  const bufferHeight = cssHeight * originalPixelRatio;
+  const effectiveScale = Math.min(
+    Math.max(1, scale),
+    MAX_CAPTURE_DIMENSION / bufferWidth,
+    MAX_CAPTURE_DIMENSION / bufferHeight,
+  );
+  const scaled = effectiveScale > 1.01;
+
+  const renderLatest = () => {
+    canvasBridge.renderFrame?.();
+  };
+
+  try {
+    if (scaled) {
+      renderer.setPixelRatio(originalPixelRatio * effectiveScale);
+      renderer.setSize(cssWidth, cssHeight, false);
+    }
+    // Guarantee the captured frame includes the latest scene state.
+    renderLatest();
+    const blob = await canvasToBlob(canvas);
+    if (!blob || blob.type !== 'image/png') return false;
+    downloadBlob(blob, filename);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    if (scaled) {
+      try {
+        renderer.setPixelRatio(originalPixelRatio);
+        renderer.setSize(cssWidth, cssHeight, false);
+      } catch {
+        // Renderer already gone; nothing meaningful left to restore.
+      }
+    }
+    try {
+      renderLatest();
+    } catch {
+      // Same as above — export outcome is already decided.
+    }
+  }
 }

@@ -1,0 +1,161 @@
+// @vitest-environment jsdom
+// Task 026 (S6 Commit C) — canvasBridge PNG capture contract, tested
+// against a fake renderer: honest false on every failure path, explicit
+// render-before-capture, 1x/2x/3x scaling with exact restoration, and
+// the 8192px dimension cap. (Real WebGL capture is browser-QA'd.)
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { WebGLRenderer } from 'three';
+import { canvasBridge, exportCanvasPNG } from '../canvasBridge';
+
+interface FakeOptions {
+  cssWidth?: number;
+  cssHeight?: number;
+  pixelRatio?: number;
+  blob?: Blob | null;
+  renderThrows?: boolean;
+}
+
+function makeFakeRenderer(opts: FakeOptions = {}) {
+  const layoutW = opts.cssWidth ?? 800;
+  const layoutH = opts.cssHeight ?? 600;
+  let pr = opts.pixelRatio ?? 1;
+  let drawW = layoutW;
+  let drawH = layoutH;
+  const calls: string[] = [];
+  const captureSizes: { w: number; h: number }[] = [];
+  const prHistory: number[] = [pr];
+
+  const canvas = {
+    width: 0,
+    height: 0,
+    clientWidth: layoutW,
+    clientHeight: layoutH,
+    toBlob(cb: (blob: Blob | null) => void) {
+      calls.push('toBlob');
+      captureSizes.push({ w: canvas.width, h: canvas.height });
+      cb(opts.blob === undefined ? new Blob(['png'], { type: 'image/png' }) : opts.blob);
+    },
+  };
+  const syncSize = () => {
+    canvas.width = Math.round(drawW * pr);
+    canvas.height = Math.round(drawH * pr);
+  };
+  syncSize();
+
+  const renderer = {
+    domElement: canvas,
+    getPixelRatio: () => pr,
+    setPixelRatio: (v: number) => {
+      pr = v;
+      prHistory.push(v);
+      syncSize();
+    },
+    setSize: (w: number, h: number) => {
+      calls.push(`setSize:${w}x${h}`);
+      drawW = w;
+      drawH = h;
+      syncSize();
+    },
+  };
+
+  const renderFrame = () => {
+    calls.push('render');
+    if (opts.renderThrows) throw new Error('GL context lost (simulated)');
+  };
+
+  return { canvas, renderer, renderFrame, calls, captureSizes, prHistory, getPr: () => pr };
+}
+
+function installFake(opts: FakeOptions = {}) {
+  const fake = makeFakeRenderer(opts);
+  canvasBridge.renderer = fake.renderer as unknown as WebGLRenderer;
+  canvasBridge.renderFrame = fake.renderFrame;
+  return fake;
+}
+
+beforeEach(() => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  (URL as unknown as { createObjectURL: unknown }).createObjectURL = vi.fn(() => 'blob:fake');
+  (URL as unknown as { revokeObjectURL: unknown }).revokeObjectURL = vi.fn(() => undefined);
+});
+
+afterEach(() => {
+  canvasBridge.renderer = null;
+  canvasBridge.renderFrame = null;
+  canvasBridge.resetView = null;
+  vi.restoreAllMocks();
+});
+
+describe('exportCanvasPNG — availability & honesty', () => {
+  it('resolves false when no renderer is registered', async () => {
+    canvasBridge.renderer = null;
+    await expect(exportCanvasPNG('x.png')).resolves.toBe(false);
+  });
+
+  it('resolves false for a zero-size canvas', async () => {
+    installFake({ cssWidth: 0, cssHeight: 0 });
+    await expect(exportCanvasPNG('x.png')).resolves.toBe(false);
+  });
+
+  it('resolves false (and restores the renderer) when the blob is null', async () => {
+    const fake = installFake({ blob: null });
+    await expect(exportCanvasPNG('x.png', 2)).resolves.toBe(false);
+    expect(fake.getPr()).toBe(1);
+    expect(fake.canvas.width).toBe(800);
+    expect((URL as unknown as { createObjectURL: ReturnType<typeof vi.fn> }).createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it('resolves false for a non-PNG blob', async () => {
+    const fake = installFake({ blob: new Blob(['jpg'], { type: 'image/jpeg' }) });
+    await expect(exportCanvasPNG('x.png', 2)).resolves.toBe(false);
+    expect(fake.getPr()).toBe(1);
+    expect(fake.canvas.width).toBe(800);
+  });
+
+  it('resolves false when the explicit render throws, still restoring pixel ratio', async () => {
+    const fake = installFake({ renderThrows: true });
+    await expect(exportCanvasPNG('x.png', 2)).resolves.toBe(false);
+    expect(fake.getPr()).toBe(1);
+    expect(fake.canvas.width).toBe(800);
+  });
+});
+
+describe('exportCanvasPNG — capture behaviour', () => {
+  it('1x captures at native buffer size, rendering latest frame first', async () => {
+    const fake = installFake({ pixelRatio: 2 });
+    const ok = await exportCanvasPNG('shot.png', 1);
+    expect(ok).toBe(true);
+    expect(fake.captureSizes).toEqual([{ w: 1600, h: 1200 }]); // css 800x600 @ pr2
+    expect(fake.calls[0]).toBe('render'); // latest frame forced before capture
+    expect(fake.calls.indexOf('render')).toBeLessThan(fake.calls.indexOf('toBlob'));
+    expect(fake.calls.some((c) => c.startsWith('setSize'))).toBe(false); // untouched at 1x
+    expect(fake.getPr()).toBe(2);
+  });
+
+  it('2x/3x scale the capture buffer and restore exactly afterwards', async () => {
+    const fake = installFake();
+    await expect(exportCanvasPNG('shot.png', 2)).resolves.toBe(true);
+    expect(fake.captureSizes[0]).toEqual({ w: 1600, h: 1200 });
+    expect(Math.max(...fake.prHistory)).toBe(2);
+    expect(fake.getPr()).toBe(1);
+    expect(fake.canvas.width).toBe(800);
+
+    const fake3 = installFake();
+    await expect(exportCanvasPNG('shot.png', 3)).resolves.toBe(true);
+    expect(fake3.captureSizes[0]).toEqual({ w: 2400, h: 1800 });
+    expect(fake3.getPr()).toBe(1);
+    expect(fake3.canvas.width).toBe(800);
+    // A fresh frame is rendered after restore so the screen is never stale.
+    expect(fake3.calls.filter((c) => c === 'render').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('clamps the effective scale to the 8192px dimension cap', async () => {
+    const fake = installFake({ cssWidth: 4000, cssHeight: 1000 });
+    await expect(exportCanvasPNG('big.png', 3)).resolves.toBe(true);
+    const size = fake.captureSizes[0];
+    expect(size.w).toBeLessThanOrEqual(8192);
+    expect(size.w).toBeGreaterThan(8000);
+    expect(size.w / size.h).toBeCloseTo(4, 1); // aspect preserved
+    expect(fake.getPr()).toBe(1);
+  });
+});
