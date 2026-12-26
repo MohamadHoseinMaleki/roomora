@@ -47,7 +47,7 @@ export const TERRA = {
 export const SEMANTIC = {
   success: '#2a6f4e',
   successSoft: '#e7f3ec',
-  warning: '#9e6514',
+  warning: '#8a560e', // darkened from palette #9e6514 in S3 for AA contrast on soft bg (5.53:1)
   warningSoft: '#fbf2e1',
   danger: '#a63d35',
   dangerSoft: '#f9eae8',

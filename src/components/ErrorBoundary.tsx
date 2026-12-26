@@ -42,14 +42,14 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (!this.state.error) return this.props.children;
 
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-ink-800/60 p-6 text-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-red-500/15 text-red-300">
+      <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-surface/60 p-6 text-center">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-danger-soft text-danger">
           <AlertTriangle size={22} />
         </span>
-        <p className="text-sm font-bold text-slate-100">
+        <p className="text-sm font-bold text-inkWarm">
           در نمایش «{this.props.title}» مشکلی پیش آمد
         </p>
-        <p className="max-w-sm text-xs leading-6 text-slate-400">
+        <p className="max-w-sm text-xs leading-6 text-inkWarm-secondary">
           پروژه شما ذخیره شده و از بین نمی‌رود. می‌توانید دوباره تلاش کنید یا صفحه را تازه‌سازی
           کنید.
         </p>
@@ -57,7 +57,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           <button
             type="button"
             onClick={this.handleRetry}
-            className="flex items-center gap-1.5 rounded-xl bg-orange-500 px-3.5 py-2 text-xs font-bold text-white shadow-soft transition hover:bg-orange-400"
+            className="flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-xs font-bold text-white shadow-warm-sm transition hover:bg-accent-hover"
           >
             <RefreshCw size={14} />
             تلاش دوباره
@@ -65,7 +65,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
           <button
             type="button"
             onClick={this.handleReload}
-            className="rounded-xl bg-white/5 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10"
+            className="rounded-xl bg-surface-subtle px-3.5 py-2 text-xs font-medium text-inkWarm transition hover:bg-surface-muted"
           >
             تازه‌سازی صفحه
           </button>

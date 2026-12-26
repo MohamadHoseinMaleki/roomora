@@ -26,7 +26,7 @@
 | Ink secondary | `#5a554d` | `text-inkWarm-secondary` | `--color-ink-warm-secondary` | secondary text |
 | Ink muted | `#847d73` | `text-inkWarm-muted` | `--color-ink-warm-muted` | hints/microcopy |
 
-Semantic: success `#2a6f4e`/`#e7f3ec`, warning `#9e6514`/`#fbf2e1`,
+Semantic: success `#2a6f4e`/`#e7f3ec`, warning `#8a560e`/`#fbf2e1`,
 danger `#a63d35`/`#f9eae8` (soft surfaces behind banners/toasts).
 
 ## 2. Typography, spacing, radius, shadow
@@ -66,7 +66,8 @@ focus-visible uses `--color-accent`).
 | `bg-ink-900` (app bg) | `bg-canvas` |
 | `bg-ink-800` (panels) | `bg-surface` |
 | `bg-ink-700/600` (wells/borders) | `bg-surface-subtle` / `border-line` |
-| `text-slate-100/300/400/500` | `text-inkWarm` / `-secondary` / `-muted` |
+| `text-slate-100/200` | `text-inkWarm` |
+| `text-slate-300/400/500` | `text-inkWarm-secondary` (`-muted` reserved for non-essential microcopy; S3 decision for AA contrast) |
 | `bg-roomora-500→600` gradient (primary) | `bg-accent` → `hover:bg-accent-hover` |
 | `text-roomora-400`, slider thumb | `text-accent` |
 | danger/success/warning banners (slate-tinted) | SEMANTIC soft pairs above |

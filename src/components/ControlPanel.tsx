@@ -18,8 +18,8 @@ export function ControlPanel() {
   const [tab, setTab] = useState<TabId>('room');
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-ink-800/60">
-      <nav className="grid grid-cols-4 gap-1 border-b border-white/5 p-2" aria-label="بخش‌های کنترل">
+    <div className="flex h-full min-h-0 flex-col bg-surface/60">
+      <nav className="grid grid-cols-4 gap-1 border-b border-line p-2" aria-label="بخش‌های کنترل">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -27,8 +27,8 @@ export function ControlPanel() {
             onClick={() => setTab(t.id)}
             className={`flex flex-col items-center gap-1 rounded-xl px-2 py-2.5 text-[11px] font-semibold transition ${
               tab === t.id
-                ? 'bg-orange-500 text-white shadow-soft'
-                : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                ? 'bg-accent text-white shadow-warm-sm'
+                : 'text-inkWarm-secondary hover:bg-surface-muted hover:text-inkWarm'
             }`}
           >
             {t.icon}

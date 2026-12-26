@@ -63,7 +63,7 @@ function SelectedEditor() {
   if (!item) {
     return (
       <Section title="ویرایش جزء انتخاب‌شده" icon={<MousePointerClick size={16} />}>
-        <p className="text-xs leading-6 text-slate-400">
+        <p className="text-xs leading-6 text-inkWarm-secondary">
           روی هر مبلمان در صحنه سه‌بعدی کلیک کنید تا انتخاب شود؛ سپس با دستگیره‌های روی صحنه آن را
           جابه‌جا یا بچرخانید، یا از نوار پایین صحنه حالت جابه‌جایی/چرخش/اندازه را عوض کنید.
         </p>
@@ -112,10 +112,10 @@ function SelectedEditor() {
         step={0.05}
         onChange={(v) => updateItem(item.id, { scale: v })}
       />
-      <div className="mt-2 flex items-center justify-between rounded-xl bg-white/[0.03] px-3 py-2.5">
-        <span className="text-xs text-slate-300">رنگ بدنه</span>
+      <div className="mt-2 flex items-center justify-between rounded-xl bg-surface px-3 py-2.5">
+        <span className="text-xs text-inkWarm-secondary">رنگ بدنه</span>
         <div className="flex items-center gap-2">
-          <label className="relative h-8 w-12 overflow-hidden rounded-lg border border-white/15" title="انتخاب رنگ">
+          <label className="relative h-8 w-12 overflow-hidden rounded-lg border border-line" title="انتخاب رنگ">
             <input
               type="color"
               className="absolute inset-0 h-full w-full cursor-pointer"
@@ -126,7 +126,7 @@ function SelectedEditor() {
           {item.color && (
             <button
               type="button"
-              className="text-[11px] text-orange-300 hover:text-orange-200"
+              className="text-[11px] text-accent hover:text-accent"
               onClick={() => updateItem(item.id, { color: undefined })}
             >
               پیش‌فرض
@@ -138,14 +138,14 @@ function SelectedEditor() {
         <button
           type="button"
           onClick={() => duplicateItem(item.id)}
-          className="flex items-center justify-center gap-1.5 rounded-xl bg-white/5 py-2.5 text-xs font-semibold text-slate-200 transition hover:bg-white/10"
+          className="flex items-center justify-center gap-1.5 rounded-xl bg-surface-subtle py-2.5 text-xs font-semibold text-inkWarm transition hover:bg-surface-muted"
         >
           <Copy size={14} /> تکثیر
         </button>
         <button
           type="button"
           onClick={() => removeItem(item.id)}
-          className="flex items-center justify-center gap-1.5 rounded-xl bg-red-500/15 py-2.5 text-xs font-semibold text-red-300 transition hover:bg-red-500/25"
+          className="flex items-center justify-center gap-1.5 rounded-xl bg-danger-soft py-2.5 text-xs font-semibold text-danger transition hover:bg-danger-soft"
         >
           <Trash2 size={14} /> حذف
         </button>
@@ -179,7 +179,7 @@ export function FurniturePanel() {
             if (items.length === 0) return null;
             return (
               <div key={cat.id}>
-                <h4 className="mb-2 text-xs font-bold text-slate-400">{cat.label}</h4>
+                <h4 className="mb-2 text-xs font-bold text-inkWarm-secondary">{cat.label}</h4>
                 <div className="grid grid-cols-3 gap-2">
                   {items.map((def) => {
                     // Licence surfacing (Task 016): GLB items show their model
@@ -196,16 +196,16 @@ export function FurniturePanel() {
                       key={def.type}
                       type="button"
                       onClick={() => addFurniture(def.type)}
-                      className="group flex flex-col items-center gap-1 rounded-xl border border-white/10 bg-white/[0.03] px-1.5 py-2.5 transition hover:border-orange-400/60 hover:bg-orange-500/10"
+                      className="group flex flex-col items-center gap-1 rounded-xl border border-line bg-surface px-1.5 py-2.5 transition hover:border-accent-border hover:bg-accent-soft"
                       title={`${def.label} — ${faNum(def.size[0], 1)}×${faNum(def.size[2], 1)} متر — ${modelHint}`}
                     >
-                      <span className="text-slate-300 transition group-hover:text-orange-300">
+                      <span className="text-inkWarm-secondary transition group-hover:text-accent">
                         {FURNITURE_ICONS[def.type]}
                       </span>
-                      <span className="text-center text-[10px] font-medium leading-4 text-slate-200">
+                      <span className="text-center text-[10px] font-medium leading-4 text-inkWarm">
                         {def.label}
                       </span>
-                      <span className="tnum text-[9px] text-slate-500">
+                      <span className="tnum text-[9px] text-inkWarm-secondary">
                         {faNum(def.size[0], 1)}×{faNum(def.size[2], 1)}
                       </span>
                     </button>
@@ -216,7 +216,7 @@ export function FurniturePanel() {
             );
           })}
           {!showBath && (
-            <p className="rounded-xl bg-white/[0.03] px-3 py-2 text-[11px] leading-5 text-slate-400">
+            <p className="rounded-xl bg-surface px-3 py-2 text-[11px] leading-5 text-inkWarm-secondary">
               تجهیزات سرویس بهداشتی (توالت، روشویی، وان، آینه) در بخش «اتاق» با فعال‌سازی سرویس
               بهداشتی یا انتخاب نوع فضای «حمام» در دسترس قرار می‌گیرند.
             </p>

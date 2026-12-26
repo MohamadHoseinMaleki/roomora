@@ -312,7 +312,7 @@ const FurnitureInstance = memo(function FurnitureInstance({ item }: { item: Furn
       {selected && (
         <mesh position={[0, selBox[1] / 2 - 0.02 / item.scale, 0]}>
           <boxGeometry args={selBox} />
-          <meshBasicMaterial color="#fb923c" wireframe transparent opacity={0.55} />
+          <meshBasicMaterial color="#1b5c63" wireframe transparent opacity={0.55} />
         </mesh>
       )}
     </group>
@@ -368,16 +368,16 @@ function SelectedToolbar() {
     updateItem(item.id, { rotationY: item.rotationY + (deg * Math.PI) / 180 });
 
   const btn =
-    'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/10';
-  const active = 'bg-orange-500/90 text-white hover:bg-orange-500';
+    'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-inkWarm transition hover:bg-surface-muted';
+  const active = 'bg-accent/90 text-white hover:bg-accent';
 
   return (
     <div
       dir="rtl"
-      className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-white/10 bg-ink-800/90 px-2.5 py-2 shadow-panel backdrop-blur"
+      className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-line bg-surface/90 px-2.5 py-2 shadow-warm-md backdrop-blur"
     >
-      <span className="px-1.5 text-xs font-semibold text-orange-300">{label}</span>
-      <span className="mx-1 h-5 w-px bg-white/10" />
+      <span className="px-1.5 text-xs font-semibold text-accent">{label}</span>
+      <span className="mx-1 h-5 w-px bg-line" />
       <button type="button" className={`${btn} ${mode === 'translate' ? active : ''}`} onClick={() => setMode('translate')} title="جابه‌جایی">
         <Move size={15} /> جابه‌جایی
       </button>
@@ -387,7 +387,7 @@ function SelectedToolbar() {
       <button type="button" className={`${btn} ${mode === 'scale' ? active : ''}`} onClick={() => setMode('scale')} title="تغییر اندازه">
         <Scaling size={15} /> اندازه
       </button>
-      <span className="mx-1 h-5 w-px bg-white/10" />
+      <span className="mx-1 h-5 w-px bg-line" />
       <button type="button" className={btn} onClick={() => rotateBy(-15)} title="چرخش ۱۵ درجه خلاف جهت عقربه‌ها">
         <RotateCcw size={15} />
       </button>
@@ -399,7 +399,7 @@ function SelectedToolbar() {
       </button>
       <button
         type="button"
-        className={`${btn} text-red-300 hover:bg-red-500/20`}
+        className={`${btn} text-danger hover:bg-danger-soft`}
         onClick={() => removeItem(item.id)}
         title="حذف"
       >
@@ -413,7 +413,7 @@ function StatsChip() {
   const count = useRoomoraStore((s) => s.project.furniture.length);
   const dims = useRoomoraStore((s) => s.project.dimensions);
   return (
-    <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-full border border-white/10 bg-ink-800/80 px-3 py-1.5 text-[11px] text-slate-300 backdrop-blur">
+    <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-full border border-line bg-surface/80 px-3 py-1.5 text-[11px] text-inkWarm-secondary backdrop-blur">
       {`${faDigits(count)} جزء • ${faDigits(dims.width.toFixed(1))}×${faDigits(dims.depth.toFixed(1))} متر`}
     </div>
   );
@@ -428,17 +428,17 @@ function ViewportControls({
 }) {
   const dimensions = useRoomoraStore((s) => s.project.dimensions);
   const setDimensions = useRoomoraStore((s) => s.setDimensions);
-  const pill = 'rounded-lg px-2 py-1 text-[11px] font-medium text-slate-200 transition hover:bg-white/10';
-  const pillActive = 'bg-orange-500/90 text-white hover:bg-orange-500';
+  const pill = 'rounded-lg px-2 py-1 text-[11px] font-medium text-inkWarm transition hover:bg-surface-muted';
+  const pillActive = 'bg-accent/90 text-white hover:bg-accent';
 
   return (
     <div className="absolute left-3 top-12 z-20 flex flex-col items-start gap-2">
       <div
         dir="rtl"
-        className="flex items-center gap-1 rounded-2xl border border-white/10 bg-ink-800/90 px-2 py-1.5 shadow-panel backdrop-blur"
+        className="flex items-center gap-1 rounded-2xl border border-line bg-surface/90 px-2 py-1.5 shadow-warm-md backdrop-blur"
         aria-label="نمایش دیوارها"
       >
-        <BrickWall size={14} className="mx-1 text-orange-300" />
+        <BrickWall size={14} className="mx-1 text-accent" />
         {WALL_VIEW_OPTIONS.map((o) => (
           <button
             key={o.id}
@@ -452,10 +452,10 @@ function ViewportControls({
       </div>
       <div
         dir="rtl"
-        className="flex items-center gap-1 rounded-2xl border border-white/10 bg-ink-800/90 px-2 py-1.5 shadow-panel backdrop-blur"
+        className="flex items-center gap-1 rounded-2xl border border-line bg-surface/90 px-2 py-1.5 shadow-warm-md backdrop-blur"
         aria-label="قالب ابعاد اتاق"
       >
-        <Ruler size={14} className="mx-1 text-orange-300" />
+        <Ruler size={14} className="mx-1 text-accent" />
         {DIMENSION_TEMPLATES.map((t) => {
           const active =
             Math.abs(dimensions.width - t.width) < 0.01 &&
@@ -482,7 +482,7 @@ export function SceneCanvas() {
   const [wallVisibility, setWallVisibility] = useState<WallVisibilityMode>('open');
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-ink-900">
+    <div className="relative h-full w-full overflow-hidden bg-canvas">
       <Canvas
         shadows
         dpr={[1, 2]}
@@ -510,8 +510,8 @@ export function SceneCanvas() {
       </Canvas>
 
       {/* hint chip */}
-      <div className="pointer-events-none absolute right-3 top-3 z-20 hidden items-center gap-2 md:flex rounded-full border border-white/10 bg-ink-800/80 px-3 py-1.5 text-[11px] text-slate-300 backdrop-blur">
-        <MousePointer2 size={13} className="text-orange-300" />
+      <div className="pointer-events-none absolute right-3 top-3 z-20 hidden items-center gap-2 md:flex rounded-full border border-line bg-surface/80 px-3 py-1.5 text-[11px] text-inkWarm-secondary backdrop-blur">
+        <MousePointer2 size={13} className="text-accent" />
         <span>روی مبلمان کلیک کنید؛ با کشیدن جابه‌جا می‌شود • فضای خالی = حذف انتخاب</span>
       </div>
 

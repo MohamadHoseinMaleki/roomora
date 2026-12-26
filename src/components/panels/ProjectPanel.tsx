@@ -79,7 +79,7 @@ export function ProjectPanel() {
   return (
     <div className="space-y-4">
       <Section title="مشخصات پروژه" icon={<Info size={16} />}>
-        <label className="mb-1.5 block text-xs font-medium text-slate-300" htmlFor="project-name">
+        <label className="mb-1.5 block text-xs font-medium text-inkWarm-secondary" htmlFor="project-name">
           نام پروژه
         </label>
         <input
@@ -87,43 +87,43 @@ export function ProjectPanel() {
           type="text"
           value={project.name}
           onChange={(e) => setName(e.target.value)}
-          className="mb-4 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-sm text-slate-100 outline-none transition focus:border-orange-400/60 focus:bg-white/[0.07]"
+          className="mb-4 w-full rounded-xl border border-line bg-surface-subtle px-3 py-2.5 text-sm text-inkWarm outline-none transition focus:border-accent/60 focus:bg-surface"
           placeholder="نام پروژه…"
         />
         <div className="grid grid-cols-2 gap-2 text-center">
-          <div className="rounded-xl bg-white/[0.03] px-2 py-3">
-            <div className="text-sm font-bold text-slate-100">{faDigits(project.furniture.length)}</div>
-            <div className="mt-0.5 text-[10px] text-slate-400">جزء در صحنه</div>
+          <div className="rounded-xl bg-surface px-2 py-3">
+            <div className="text-sm font-bold text-inkWarm">{faDigits(project.furniture.length)}</div>
+            <div className="mt-0.5 text-[10px] text-inkWarm-secondary">جزء در صحنه</div>
           </div>
-          <div className="rounded-xl bg-white/[0.03] px-2 py-3">
-            <div className="text-sm font-bold text-slate-100">
+          <div className="rounded-xl bg-surface px-2 py-3">
+            <div className="text-sm font-bold text-inkWarm">
               {faDigits(project.dimensions.width.toFixed(1))}×{faDigits(project.dimensions.depth.toFixed(1))}
             </div>
-            <div className="mt-0.5 text-[10px] text-slate-400">ابعاد اتاق (متر)</div>
+            <div className="mt-0.5 text-[10px] text-inkWarm-secondary">ابعاد اتاق (متر)</div>
           </div>
         </div>
-        <p className="mt-3 text-[11px] leading-5 text-slate-400">
-          آخرین ذخیره: <span className="text-slate-200">{faDate(project.updatedAt)}</span>
+        <p className="mt-3 text-[11px] leading-5 text-inkWarm-secondary">
+          آخرین ذخیره: <span className="text-inkWarm">{faDate(project.updatedAt)}</span>
         </p>
       </Section>
 
       <Section title="ذخیره و خروجی" icon={<Save size={16} />} hint="تغییرات به‌صورت خودکار در مرورگر ذخیره می‌شوند؛ با بستن صفحه هم از بین نمی‌روند.">
         {storageStatus.persistent ? (
-          <div className="flex items-center gap-2 rounded-xl bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-200">
+          <div className="flex items-center gap-2 rounded-xl bg-success-soft px-3 py-2.5 text-xs text-success">
             <Database size={16} className="shrink-0" />
             ذخیره خودکار فعال است (حافظه محلی مرورگر)
             {storageStatus.lastSavedAt && (
-              <span className="text-emerald-300/70">• آخرین ذخیره: {faDate(storageStatus.lastSavedAt)}</span>
+              <span className="text-success/70">• آخرین ذخیره: {faDate(storageStatus.lastSavedAt)}</span>
             )}
           </div>
         ) : (
-          <div className="flex items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200">
+          <div className="flex items-center gap-2 rounded-xl bg-warning-soft px-3 py-2.5 text-xs text-warning">
             <AlertTriangle size={16} className="shrink-0" />
             حافظه مرورگر در دسترس نیست؛ تغییرات فقط در این نشست نگه داشته می‌شوند (برای ماندگاری، خروجی JSON بگیرید).
           </div>
         )}
         {storageStatus.lastError && (
-          <p className="mt-2 rounded-xl bg-red-500/10 px-3 py-2.5 text-xs leading-5 text-red-200">
+          <p className="mt-2 rounded-xl bg-danger-soft px-3 py-2.5 text-xs leading-5 text-danger">
             {storageStatus.lastError}
           </p>
         )}
@@ -153,19 +153,19 @@ export function ProjectPanel() {
           }}
         />
         {message && (
-          <p className="mt-3 rounded-xl bg-orange-500/15 px-3 py-2.5 text-xs leading-5 text-orange-100">
+          <p className="mt-3 rounded-xl bg-accent-soft px-3 py-2.5 text-xs leading-5 text-accent">
             {message}
           </p>
         )}
       </Section>
 
       <Section title="همگام‌سازی تیمی" icon={<FileJson size={16} />}>
-        <p className="text-xs leading-6 text-slate-400">
+        <p className="text-xs leading-6 text-inkWarm-secondary">
           برای اشتراک پروژه با اعضای تیم، از «خروجی JSON» استفاده کنید و فایل را در اختیارشان بگذارید؛
           آن‌ها با «ورود پروژه» دقیقاً همان صحنه را باز می‌کنند. اتصال مستقیم GitHub و فضای ابری در
           نقشه راه بعدی قرار دارد و فعلاً در نسخه MVP فعال نیست.
         </p>
-        <div className="mt-3 flex items-center gap-2 text-[11px] text-slate-500">
+        <div className="mt-3 flex items-center gap-2 text-[11px] text-inkWarm-secondary">
           <RotateCcw size={13} />
           نسخه ۰٫۱٫۰ — MVP فارسی راست‌چین
         </div>

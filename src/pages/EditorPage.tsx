@@ -19,11 +19,11 @@ import { ErrorBoundary } from '@/components/ErrorBoundary';
  */
 export default function EditorPage() {
   return (
-    <div className="flex h-full flex-col bg-ink-900 text-slate-100">
+    <div className="flex h-full flex-col bg-canvas text-inkWarm">
       <Header />
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         {/* Control sidebar — in RTL this sits on the right on desktop */}
-        <aside className="order-2 min-h-0 flex-1 border-t border-white/5 lg:order-1 lg:w-[350px] lg:flex-none lg:border-l lg:border-t-0">
+        <aside className="order-2 min-h-0 flex-1 border-t border-line lg:order-1 lg:w-[350px] lg:flex-none lg:border-l lg:border-t-0">
           <ErrorBoundary title="پنل کنترل">
             <ControlPanel />
           </ErrorBoundary>

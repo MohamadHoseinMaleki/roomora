@@ -14,12 +14,12 @@ export function Section({
   hint?: string;
 }) {
   return (
-    <section className="rounded-2xl border border-white/5 bg-white/[0.03] p-4">
+    <section className="rounded-2xl border border-line bg-surface p-4">
       <div className="mb-3 flex items-center gap-2">
-        {icon && <span className="text-orange-300">{icon}</span>}
-        <h3 className="text-sm font-bold text-slate-100">{title}</h3>
+        {icon && <span className="text-accent">{icon}</span>}
+        <h3 className="text-sm font-bold text-inkWarm">{title}</h3>
       </div>
-      {hint && <p className="-mt-1.5 mb-3 text-[11px] leading-5 text-slate-400">{hint}</p>}
+      {hint && <p className="-mt-1.5 mb-3 text-[11px] leading-5 text-inkWarm-secondary">{hint}</p>}
       {children}
     </section>
   );
@@ -46,10 +46,10 @@ export function SliderRow({
   return (
     <div className="mb-3 last:mb-0">
       <div className="mb-1.5 flex items-center justify-between text-xs">
-        <span className="text-slate-300">{label}</span>
-        <span className="tnum rounded-md bg-white/5 px-2 py-0.5 font-semibold text-orange-200">
+        <span className="text-inkWarm-secondary">{label}</span>
+        <span className="tnum rounded-md bg-surface-subtle px-2 py-0.5 font-semibold text-accent">
           {faNum(value, decimals)}
-          {unit ? <span className="mr-1 text-[10px] text-slate-400">{unit}</span> : null}
+          {unit ? <span className="mr-1 text-[10px] text-inkWarm-secondary">{unit}</span> : null}
         </span>
       </div>
       <div dir="ltr">
@@ -82,14 +82,14 @@ export function Toggle({
     <button
       type="button"
       onClick={() => onChange(!checked)}
-      className="flex w-full items-center justify-between rounded-xl px-1 py-1.5 text-right transition hover:bg-white/5"
+      className="flex w-full items-center justify-between rounded-xl px-1 py-1.5 text-right transition hover:bg-surface-subtle"
     >
       <span>
-        <span className="block text-xs font-medium text-slate-200">{label}</span>
-        {hint && <span className="mt-0.5 block text-[10px] leading-4 text-slate-400">{hint}</span>}
+        <span className="block text-xs font-medium text-inkWarm">{label}</span>
+        {hint && <span className="mt-0.5 block text-[10px] leading-4 text-inkWarm-secondary">{hint}</span>}
       </span>
       <span
-        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? 'bg-orange-500' : 'bg-slate-600'}`}
+        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? 'bg-accent' : 'bg-line-strong'}`}
       >
         <span
           className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? 'left-0.5' : 'left-[22px]'}`}
@@ -117,8 +117,8 @@ export function MaterialChips<T extends string>({
           onClick={() => onChange(opt.id)}
           className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
             value === opt.id
-              ? 'bg-orange-500 text-white shadow-soft'
-              : 'bg-white/5 text-slate-300 hover:bg-white/10'
+              ? 'bg-accent text-white shadow-warm-sm'
+              : 'bg-surface-subtle text-inkWarm-secondary hover:bg-surface-muted'
           }`}
         >
           {opt.label}
@@ -148,7 +148,7 @@ export function ColorSwatches({
             title={color}
             onClick={() => onChange(color)}
             className={`flex h-8 w-8 items-center justify-center rounded-lg border-2 transition ${
-              active ? 'border-orange-400 scale-110' : 'border-white/10 hover:scale-105'
+              active ? 'border-accent scale-110' : 'border-line hover:scale-105'
             }`}
             style={{ backgroundColor: color }}
           >
@@ -157,7 +157,7 @@ export function ColorSwatches({
         );
       })}
       <label
-        className="relative flex h-8 items-center gap-1.5 rounded-lg border border-dashed border-white/25 bg-white/5 px-2 text-[11px] text-slate-300 hover:bg-white/10"
+        className="relative flex h-8 items-center gap-1.5 rounded-lg border border-dashed border-line-strong bg-surface-subtle px-2 text-[11px] text-inkWarm-secondary hover:bg-surface-muted"
         title="رنگ دلخواه"
       >
         <input
@@ -183,14 +183,14 @@ export function SegButtons({
   onChange: (id: string) => void;
 }) {
   return (
-    <div className="flex rounded-xl bg-white/5 p-1">
+    <div className="flex rounded-xl bg-surface-subtle p-1">
       {options.map((opt) => (
         <button
           key={opt.id}
           type="button"
           onClick={() => onChange(opt.id)}
           className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium transition ${
-            value === opt.id ? 'bg-orange-500 text-white shadow' : 'text-slate-300 hover:bg-white/10'
+            value === opt.id ? 'bg-accent text-white shadow' : 'text-inkWarm-secondary hover:bg-surface-muted'
           }`}
         >
           {opt.icon}
@@ -214,12 +214,12 @@ export function ActionButton({
 }) {
   const styles =
     variant === 'primary'
-      ? 'bg-orange-500 text-white hover:bg-orange-400 shadow-soft'
+      ? 'bg-accent text-white hover:bg-accent-hover shadow-warm-sm'
       : variant === 'danger'
-        ? 'bg-red-500/15 text-red-300 hover:bg-red-500/25 border border-red-400/20'
+        ? 'bg-danger-soft text-danger hover:bg-danger-soft border border-danger/30'
         : variant === 'ghost'
-          ? 'text-slate-300 hover:bg-white/10'
-          : 'bg-white/5 text-slate-200 hover:bg-white/10 border border-white/10';
+          ? 'text-inkWarm-secondary hover:bg-surface-muted'
+          : 'bg-surface-subtle text-inkWarm hover:bg-surface-muted border border-line';
   return (
     <button
       type="button"

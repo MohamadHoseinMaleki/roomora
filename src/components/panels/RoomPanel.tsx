@@ -55,13 +55,13 @@ export function RoomPanel() {
               key={preset.id}
               type="button"
               onClick={() => applyPreset(preset)}
-              className="flex flex-col items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-2 py-3 text-center transition hover:border-orange-400/50 hover:bg-orange-500/10"
+              className="flex flex-col items-center gap-1.5 rounded-xl border border-line bg-surface px-2 py-3 text-center transition hover:border-accent/50 hover:bg-accent-soft"
             >
-              <span className="text-orange-300">
+              <span className="text-accent">
                 {preset.kind === 'living' ? <Sofa size={20} /> : preset.kind === 'bedroom' ? <BedDouble size={20} /> : <Bath size={20} />}
               </span>
-              <span className="text-[11px] font-bold leading-4 text-slate-100">{preset.label}</span>
-              <span className="text-[10px] leading-4 text-slate-400">{preset.description}</span>
+              <span className="text-[11px] font-bold leading-4 text-inkWarm">{preset.label}</span>
+              <span className="text-[10px] leading-4 text-inkWarm-secondary">{preset.description}</span>
             </button>
           ))}
         </div>
@@ -151,7 +151,7 @@ export function RoomPanel() {
               step={0.05}
               onChange={(v) => setCurtain({ open: v })}
             />
-            <p className="text-[10px] text-slate-500">۰ = کاملاً بسته • ۱ = کاملاً باز</p>
+            <p className="text-[10px] text-inkWarm-secondary">۰ = کاملاً بسته • ۱ = کاملاً باز</p>
           </div>
         )}
       </Section>
@@ -173,8 +173,8 @@ export function RoomPanel() {
             <Toggle label="توالت" checked={bathroom.hasToilet} onChange={(v) => setBathroom({ hasToilet: v })} />
             <Toggle label="دوش" checked={bathroom.hasShower} onChange={(v) => setBathroom({ hasShower: v })} />
             <div className="pt-3">
-              <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-slate-300">
-                <PaintRoller size={13} className="text-orange-300" /> متریال کاشی دیوار
+              <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-inkWarm-secondary">
+                <PaintRoller size={13} className="text-accent" /> متریال کاشی دیوار
               </p>
               <MaterialChips
                 options={WALL_MATERIALS}
@@ -184,7 +184,7 @@ export function RoomPanel() {
               <ColorSwatches colors={WALL_COLORS} value={bathroom.wallColor} onChange={(c) => setBathroom({ wallColor: c })} />
             </div>
             <div className="pt-3">
-              <p className="mb-2 text-xs font-medium text-slate-300">کف سرویس</p>
+              <p className="mb-2 text-xs font-medium text-inkWarm-secondary">کف سرویس</p>
               <MaterialChips
                 options={FLOOR_MATERIALS}
                 value={bathroom.floorMaterial}
