@@ -29,6 +29,28 @@
 }
 
 
+/* Canonical DS v2 tokens (Task 013) — cream/white/turquoise.
+   Mirror of src/design-system/tokens.ts + tailwind.config.js.
+   Legacy dark vars above remain until the S3 component migration. */
+:root {
+  --color-canvas: #f8f6f2;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f2efe9;
+  --color-surface-muted: #ebe6dd;
+  --color-line: #e3ddd2;
+  --color-line-strong: #cfc6b8;
+  --color-ink-warm: #1e1c19;
+  --color-ink-warm-secondary: #5a554d;
+  --color-ink-warm-muted: #847d73;
+  --color-accent: #1b5c63;
+  --color-accent-hover: #154a50;
+  --color-accent-soft: #e6f0f1;
+  --color-accent-border: #b6d0d3;
+  --color-terra: #b56d45;
+  --color-terra-soft: #f7ece5;
+  --shadow-warm-panel: -6px 0 24px rgba(30, 28, 25, 0.04);
+}
+
 html,
 body,
 #root {

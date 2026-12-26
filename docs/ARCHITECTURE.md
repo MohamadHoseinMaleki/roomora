@@ -127,6 +127,12 @@ as `model:{kind:'gltf', url, license}` overrides — see
 **docs/INTEGRATION-PLAN.md** (four parallel stacks, inconsistency
 register R1–R15, phased port order). Design tokens:
 `src/design-system/tokens.ts` → docs/DESIGN-SYSTEM.md.
+Canonical ownership, exact stage order (S0–S7), gates and rollback:
+**docs/INTEGRATION-EXECUTION-PLAN.md** (Task 013). Licence inventory for
+harvested assets: docs/THIRD-PARTY-NOTICES.md. DS v2 palette (cream
+canvas `#f8f6f2`, white surfaces, turquoise accent `#1b5c63`) is defined
+in tokens.ts/tailwind.config.js/index.css and applied to components in
+stage S3; legacy dark classes remain until then.
 
 ## 8. Quality gates
 

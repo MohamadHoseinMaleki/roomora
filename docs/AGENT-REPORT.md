@@ -3,6 +3,28 @@
 > Maintained by **Agent 01 — MHM**. Last updated: Task 001 (branch
 > `feature/mhm/task-001-foundation`). Previous prototype commit: `517f6e1`.
 
+## Task 013 update — Integration execution plan & canonical preparation
+
+Branch: `feature/mhm/task-013-integration-execution-plan` (from Task 009
+`fe1c683`). **No merges; `main` untouched; no agent code deleted.**
+
+Verified inventory (2026-12-26): `main`=`d3e0c5b`; 009=`fe1c683` (main+1);
+010=`d906528` (main+1, 3 source files only — cherry-pick ready, merge-tree
+vs 009 = 0 conflicts); 011=`fddde7e` (unrelated root, Tailwind v4 cream/
+teal palette = adopted as canonical DS v2); 012=`d4869a5` (unrelated root,
+27 GLBs audited 0 err/0 warn, Kenney CC0 ×26 + Vinish CC-BY wardrobe).
+
+Delivered: `docs/INTEGRATION-EXECUTION-PLAN.md` (canonical module
+ownership, exact conflict paths, S0–S7 stages with files/commands/tests/
+acceptance/rollback, shape mappings, risks); DS v2 tokens in
+`tokens.ts`+test, additive Tailwind colours + CSS vars (cream `#f8f6f2`,
+white, turquoise `#1b5c63`); `docs/THIRD-PARTY-NOTICES.md` (licences
+prepared before transfer); `src/integration/README.md` (adapter home);
+additive `WallVisibilityMode`/`ViewportUiMode` in contracts; DESIGN-
+SYSTEM.md rewritten to v2 with legacy migration mapping.
+Checks: `npm test` ✅ 18/18 · typecheck ✅ · lint ✅ (1 known warning) ·
+build ✅ (additive only). Next: S1 cherry-pick of 010 on its own branch.
+
 ## Task 009 update — Core integration preparation & architecture hardening
 
 Branch: `feature/mhm/task-009-integration-prep` (from `main`). **No merges

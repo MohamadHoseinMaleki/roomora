@@ -1,86 +1,92 @@
 // ---------------------------------------------------------------------------
-// Roomora Design System — tokens (Task 009)
+// Roomora Design System — canonical tokens (Task 013, DS v2)
 // ---------------------------------------------------------------------------
-// Typed source of truth for colours, spacing, radii, typography and shadows.
-// Values MIRROR tailwind.config.js + src/index.css exactly (Task 009 added
-// matching CSS custom properties under :root in index.css). Keep the three
-// in sync: tokens.ts ↔ tailwind.config.js ↔ index.css :root vars.
-// Full usage guide: docs/DESIGN-SYSTEM.md. Component primitives that
-// consume these tokens live in src/components/ui.tsx.
+// Single source of truth, adopted from the Task 011 UI refinement palette
+// (moh branch @theme) and translated to this repo's Tailwind v3 setup:
+// cream canvas, white surfaces, deep turquoise (فیروزه‌ای) accent.
+// Values MUST stay identical in tailwind.config.js and the :root vars in
+// src/index.css. Guide + legacy-dark mapping: docs/DESIGN-SYSTEM.md.
+// Component migration to these tokens happens stage-by-stage per
+// docs/INTEGRATION-EXECUTION-PLAN.md §6 (S3) — legacy `ink`/`roomora`
+// Tailwind colours remain defined until their last consumer migrates.
 // ---------------------------------------------------------------------------
 
-export const COLOR = {
-  /** app background / deepest surface */
-  ink900: '#0b1220',
-  ink800: '#111827',
-  ink700: '#1f2937',
-  ink600: '#374151',
-  ink500: '#4b5563',
-  ink400: '#9ca3af',
-  /** brand (warm Persian orange) */
-  brand50: '#fff7ed',
-  brand100: '#ffedd5',
-  brand200: '#fed7aa',
-  brand300: '#fdba74',
-  brand400: '#fb923c',
-  brand500: '#f97316',
-  brand600: '#ea580c',
-  brand700: '#c2410c',
-  brand800: '#9a3412',
-  brand900: '#7c2d12',
-  /** semantic */
-  success: '#10b981',
-  warning: '#f59e0b',
-  danger: '#ef4444',
-  textPrimary: '#f8fafc',
-  /** slate-200 — body text on ink surfaces */
-  textBody: '#e2e8f0',
-  textMuted: '#94a3b8',
+/** Warm architectural neutrals (cream / white surfaces). */
+export const SURFACE = {
+  /** app canvas background — کرم */
+  canvas: '#f8f6f2',
+  /** cards / panels — سفید */
+  surface: '#ffffff',
+  surfaceSubtle: '#f2efe9',
+  surfaceMuted: '#ebe6dd',
+  border: '#e3ddd2',
+  borderStrong: '#cfc6b8',
+} as const;
+
+/** Text on cream/white surfaces (warm ink, not slate). */
+export const TEXT_INK = {
+  primary: '#1e1c19',
+  secondary: '#5a554d',
+  muted: '#847d73',
+} as const;
+
+/** Primary accent — deep turquoise / فیروزه‌ای تیره. */
+export const ACCENT = {
+  DEFAULT: '#1b5c63',
+  hover: '#154a50',
+  soft: '#e6f0f1',
+  border: '#b6d0d3',
+} as const;
+
+/** Secondary warm accent (sparingly: highlights, selected-object hints). */
+export const TERRA = {
+  DEFAULT: '#b56d45',
+  soft: '#f7ece5',
+} as const;
+
+export const SEMANTIC = {
+  success: '#2a6f4e',
+  successSoft: '#e7f3ec',
+  warning: '#9e6514',
+  warningSoft: '#fbf2e1',
+  danger: '#a63d35',
+  dangerSoft: '#f9eae8',
 } as const;
 
 /** 4px-based spacing rhythm (panels p-4, gaps gap-2/gap-3, sections space-y-4). */
-export const SPACE = {
-  xs: 4,
-  sm: 8,
-  md: 12,
-  lg: 16,
-  xl: 20,
-  '2xl': 24,
-} as const;
+export const SPACE = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, '2xl': 24 } as const;
 
-export const RADIUS = {
-  md: 8,
-  lg: 12,
-  xl: 14,
-  '2xl': 20,
-  full: 9999,
-} as const;
+export const RADIUS = { sm: 8, md: 12, lg: 16, xl: 22, full: 9999 } as const;
 
 export const FONT = {
   family: "'Vazirmatn', Tahoma, system-ui, sans-serif",
-  /** UI labels */
   label: 12,
-  /** panel/hint body */
   body: 13,
-  /** section titles (bold) */
   title: 14,
-  /** app/brand title (extrabold) */
   display: 16,
 } as const;
 
+/** Warm-tinted elevation (from the 011 @theme shadows). */
 export const SHADOW = {
-  /** floating panels over the 3D viewport */
-  panel: '0 10px 40px -12px rgba(0,0,0,0.45)',
-  /** buttons/cards */
-  soft: '0 2px 12px -4px rgba(0,0,0,0.25)',
+  xs: '0 1px 2px rgba(30, 28, 25, 0.04)',
+  sm: '0 2px 8px rgba(30, 28, 25, 0.05), 0 1px 2px rgba(30, 28, 25, 0.04)',
+  md: '0 8px 24px rgba(30, 28, 25, 0.07), 0 2px 6px rgba(30, 28, 25, 0.04)',
+  lg: '0 18px 44px rgba(30, 28, 25, 0.11), 0 4px 12px rgba(30, 28, 25, 0.05)',
+  panel: '-6px 0 24px rgba(30, 28, 25, 0.04)',
 } as const;
 
 /** Layout constants shared by shell + panels. */
 export const LAYOUT = {
-  /** control sidebar width on lg+ (EditorPage) */
   sidebarWidth: 350,
-  /** viewport height on small screens */
   viewportMobileVh: 46,
 } as const;
 
-export type ColorToken = keyof typeof COLOR;
+/**
+ * @deprecated Legacy dark palette (Task 001/009). Retained only as the S3
+ * migration mapping source — do not use in new code. See DESIGN-SYSTEM.md.
+ */
+export const LEGACY_DARK = {
+  appBg: '#0b1220', // → SURFACE.canvas
+  panelBg: '#111827', // → SURFACE.surface
+  brand: '#f97316', // → ACCENT.DEFAULT
+} as const;

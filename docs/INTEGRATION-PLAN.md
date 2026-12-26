@@ -1,5 +1,10 @@
 # Roomora — Integration Plan (Task 009 preparation)
 
+> **Updated by Task 013:** execution is now governed by
+> **`docs/INTEGRATION-EXECUTION-PLAN.md`** (stage-by-stage file transfer,
+> gates, rollback; canonical module ownership; DS v2 cream/turquoise).
+> This document remains the Task 009 audit record.
+
 > **Agent 01 (MHM) · TASK 009.** Status: **preparation only — no merges
 > performed.** This plan is the execution order for a future integration
 > phase. Findings below come from inspecting every remote branch tip on

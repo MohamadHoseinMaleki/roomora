@@ -178,6 +178,24 @@ export interface AssetCatalogEntry {
 export type TransformMode = 'translate' | 'rotate' | 'scale';
 
 /**
+ * Viewport-only wall display mode (canonical in Task 013; implemented by
+ * the Task 010 engine in `RoomShell`). Deliberately NOT part of the saved
+ * DesignProject — it only changes what the 3D viewport draws.
+ * - 'all': enclosed room (incl. front wall)
+ * - 'open': dollhouse view (default) — back + left full, right pony wall
+ * - 'none': floor + furniture only
+ */
+export type WallVisibilityMode = 'all' | 'open' | 'none';
+
+/**
+ * UI preview mode for future workspace shells (Task 011 ViewportHost).
+ * Canonical store/scene stay 3D-only; this type exists so a future
+ * schematic 2D preview can be added behind the same seam without a
+ * contract break. Not wired to any runtime behaviour yet (Task 013).
+ */
+export type ViewportUiMode = 'schematic' | 'scene3d';
+
+/**
  * The one shared store (`useRoomoraStore`). UI panels and the 3D scene
  * communicate ONLY through this interface — never through component props
  * drilling for project state, and never through direct scene mutation.

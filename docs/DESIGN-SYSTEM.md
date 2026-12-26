@@ -1,66 +1,76 @@
-# Roomora — Design System
+# Roomora — Design System (DS v2, canonical since Task 013)
 
-> **Agent 01 (MHM) · Task 009.** Typed tokens: `src/design-system/tokens.ts`.
-> Tailwind theme: `tailwind.config.js`. CSS vars: `:root` in `src/index.css`.
-> **Keep all three in sync** — values below are identical in each today.
+> Typed tokens: `src/design-system/tokens.ts` · Tailwind theme:
+> `tailwind.config.js` · CSS vars: `:root` in `src/index.css`.
+> **Keep all three in sync.** Palette adopted from the Task 011 UI
+> refinement (moh @theme) and translated to Tailwind v3 in Task 013.
+> Execution stages: `docs/INTEGRATION-EXECUTION-PLAN.md` (S0 tokens →
+> S3 component migration → S4 primitives).
 
-## 1. Colour
+## 1. Colour (canonical)
 
-| Token | Hex | Tailwind | CSS var | Use |
+| Token | Hex | Tailwind (v3) | CSS var | Use |
 |---|---|---|---|---|
-| ink-900 | `#0b1220` | `ink-900` | `--color-ink-900` | app background |
-| ink-800 | `#111827` | `ink-800` | `--color-ink-800` | panels/header |
-| ink-700/600/500/400 | `#1f2937` `#374151` `#4b5563` `#9ca3af` | `ink-*` | — | borders, muted text |
-| brand-400 | `#fb923c` | `roomora-400` | `--color-brand-400` | accents, slider thumb |
-| brand-500 | `#f97316` | `roomora-500` | `--color-brand-500` | primary buttons/hover base |
-| brand-600 | `#ea580c` | `roomora-600` | `--color-brand-600` | primary gradient end |
+| Canvas (cream) | `#f8f6f2` | `bg-canvas` | `--color-canvas` | app background |
+| Surface (white) | `#ffffff` | `bg-surface` | `--color-surface` | panels/cards |
+| Surface subtle | `#f2efe9` | `bg-surface-subtle` | `--color-surface-subtle` | wells, chips |
+| Surface muted | `#ebe6dd` | `bg-surface-muted` | `--color-surface-muted` | pressed wells |
+| Border | `#e3ddd2` | `border-line` | `--color-line` | dividers (moh called it `border`) |
+| Border strong | `#cfc6b8` | `border-line-strong` | `--color-line-strong` | emphasized dividers |
+| Accent (turquoise) | `#1b5c63` | `bg-accent` / `text-accent` | `--color-accent` | primary actions, active states |
+| Accent hover | `#154a50` | `accent-hover` | `--color-accent-hover` | primary hover |
+| Accent soft | `#e6f0f1` | `bg-accent-soft` | `--color-accent-soft` | selected wells |
+| Accent border | `#b6d0d3` | `border-accent-border` | `--color-accent-border` | accent outlines |
+| Terra (secondary) | `#b56d45` | `text-terra` | `--color-terra` | sparing highlights only |
+| Ink primary | `#1e1c19` | `text-inkWarm` | `--color-ink-warm` | headings/body on cream |
+| Ink secondary | `#5a554d` | `text-inkWarm-secondary` | `--color-ink-warm-secondary` | secondary text |
+| Ink muted | `#847d73` | `text-inkWarm-muted` | `--color-ink-warm-muted` | hints/microcopy |
 
-Semantic: success emerald-500/10 surfaces, warning amber-500/10, danger
-red-500/15 (see ProjectPanel banners). Text on ink: slate-100 headings,
-slate-300 body, slate-400 hints, slate-500 microcopy.
+Semantic: success `#2a6f4e`/`#e7f3ec`, warning `#9e6514`/`#fbf2e1`,
+danger `#a63d35`/`#f9eae8` (soft surfaces behind banners/toasts).
 
-## 2. Typography
+## 2. Typography, spacing, radius, shadow
 
-- Family: **Vazirmatn** (`'Vazirmatn', Tahoma, system-ui, sans-serif`), loaded
-  in `index.html` (Google Fonts). Numbers in UI readouts: Persian digits via
-  `faNum`/`faDigits` (`tabular-nums` class where aligned).
-- Scale: labels 12px medium · hints 11px · body 13–14px · section titles
-  14px bold · brand 16px extrabold. Line-heights relaxed (leading-5/6) for Persian text.
+- Family: **Vazirmatn** (`'Vazirmatn', Tahoma, system-ui, sans-serif`),
+  Google Fonts in `index.html`. Scale: labels 12px · hints 11px · body
+  13–14px · section titles 14px bold · brand 16px extrabold. Persian
+  digits via `faNum`/`faDigits`; `tabular-nums` for readouts.
+- Spacing (4px base): panel padding 16, section stack 16, gaps 8–12.
+- Radius: `sm 8 · md 12 · lg 16 · xl 22` (DS v2; note legacy `rounded-xl`
+  is still 14px until S3 — check before relying on it).
+- Shadows (warm): `shadow-warm-xs/sm/md/lg/panel` in Tailwind,
+  `SHADOW.*` in tokens — use warm rgba(30,28,25,*) surfaces, never pure
+  black glows on cream.
+- Layout: sidebar 350px on `lg+` (RTL start = right), viewport 46vh mobile.
 
-## 3. Spacing, radius, shadow
+## 3. Components
 
-- Spacing rhythm (4px base): panel padding 16 (`p-4`), section stack 16
-  (`space-y-4`), control gaps 8–12 (`gap-2/3`), chip rows 6.
-- Radius: cards/panels 14–20 (`rounded-xl/2xl`), controls 8–12, pills full.
-- Shadows: `shadow-panel` for floating viewport chrome, `shadow-soft` for buttons/cards.
-- Layout: sidebar 350px on `lg+` (RTL start = right), viewport 46vh on mobile.
+Current canonical primitives live in `src/components/ui.tsx` (dark legacy
+styling until S3). In **S4** the Task 011 kit (Button, Card, Modal,
+Toast, Slider, Swatch, SegmentedControl, states…) is ported onto these
+tokens as the DS v2 primitive set — see execution plan S4 port checklist
+(v3 class names, no store imports inside primitives, every button works,
+focus-visible uses `--color-accent`).
 
-## 4. Components (implemented in `src/components/ui.tsx`)
+## 4. RTL conventions
 
-| Primitive | Purpose | Variants |
-|---|---|---|
-| `Section` | titled panel block (icon + hint) | — |
-| `SliderRow` | labelled range + Persian value badge | step/unit |
-| `Toggle` | RTL switch row (knob moves left when on) | hint text |
-| `MaterialChips` | pill selector for material enums | active = brand fill |
-| `ColorSwatches` | swatch grid + custom colour input | active ring + check |
-| `SegButtons` | segmented control (room kind) | icon + label |
-| `ActionButton` | button | `primary` (brand) · `default` · `danger` · `ghost` |
+- `lang="fa" dir="rtl"`. Prefer logical utilities (`ms/me/ps/pe`,
+  `start/end`); physical only where visuals require (toggle knob).
+- Sliders wrapped `dir="ltr"` so drag matches the 3D world; labels RTL.
+- Numbers/dates only via `src/lib/utils.ts` Persian helpers.
 
-Rules: every button must work (no decorative controls); focus rings use
-brand-400; hover lifts use white/5→10 overlays on ink surfaces; disabled
-states reduce opacity — never colour-only meaning.
+## 5. Migration mapping (legacy dark → DS v2, used by stage S3)
 
-**Future harvest (Integration Phase 3):** moh's `src/components/ui/*` kit
-(Button, Card, Modal, Toast, Empty/Error/Loading states…) ports onto these
-tokens as DS v2 — primitives first, shell later (see INTEGRATION-PLAN).
+| Legacy (Task 001/009) | DS v2 replacement |
+|---|---|
+| `bg-ink-900` (app bg) | `bg-canvas` |
+| `bg-ink-800` (panels) | `bg-surface` |
+| `bg-ink-700/600` (wells/borders) | `bg-surface-subtle` / `border-line` |
+| `text-slate-100/300/400/500` | `text-inkWarm` / `-secondary` / `-muted` |
+| `bg-roomora-500→600` gradient (primary) | `bg-accent` → `hover:bg-accent-hover` |
+| `text-roomora-400`, slider thumb | `text-accent` |
+| danger/success/warning banners (slate-tinted) | SEMANTIC soft pairs above |
+| `shadow-panel` (black) | `shadow-warm-panel` |
 
-## 5. RTL conventions
-
-- Document: `lang="fa" dir="rtl"`. Use logical Tailwind utilities
-  (`ms/me/ps/pe`, `start/end`) for new code; physical `left/right` only
-  where the existing visual requires it (toggle knob, viewport chips).
-- Sliders are wrapped `dir="ltr"` so drag direction matches the 3D world;
-  labels stay RTL. Icons with direction (arrows) must be mirrored thinking.
-- Numbers/dates: `faNum`, `faDigits`, `faDate` from `src/lib/utils.ts` —
-  never render raw Latin digits in Persian UI chrome.
+Legacy colours stay defined in `tailwind.config.js` until S3's last
+commit removes them; new code must use DS v2 classes only.
