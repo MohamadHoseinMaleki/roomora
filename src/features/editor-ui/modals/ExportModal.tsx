@@ -48,6 +48,7 @@ export function ExportModal({ exportViewportHandler }: ExportModalProps) {
           editorMode,
           dimensions,
           materials,
+          curtain,
           lighting,
           furniture,
           bathroom,

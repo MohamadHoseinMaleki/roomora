@@ -42,12 +42,56 @@ function WallFinishPreview({
 }
 
 export function MaterialPanel() {
-  const { materials, updateMaterials, setActiveTab } = useRoomoraStore();
+  const { materials, curtain, updateMaterials, setActiveTab } = useRoomoraStore();
   const activeWallColor =
     WALL_COLORS.find((c) => c.id === materials.wallColorId) ?? WALL_COLORS[0];
+  const activeWallFinish =
+    WALL_FINISHES.find((f) => f.id === materials.wallFinishId) ?? WALL_FINISHES[0];
+  const activeFloor =
+    FLOOR_MATERIALS.find((f) => f.id === materials.floorMaterialId) ?? FLOOR_MATERIALS[0];
+  const activeCurtain =
+    CURTAIN_COLORS.find((c) => c.id === curtain.colorId) ?? CURTAIN_COLORS[0];
 
   return (
     <div className="space-y-6">
+      {/* Live Palette Harmony Summary Card */}
+      <section className="rounded-[var(--radius-lg)] border border-border bg-surface-subtle/65 p-3 space-y-2.5">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-bold text-ink">ترکیب پالت فعلی</span>
+          <span className="text-[10px] text-ink-muted">{activeWallFinish.name}</span>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <div className="rounded-[var(--radius-sm)] border border-border bg-surface p-1.5 text-center">
+            <span
+              className="block h-6 w-full rounded-[5px] border border-black/10"
+              style={{ backgroundColor: activeWallColor.hex }}
+            />
+            <span className="mt-1 block truncate text-[10px] font-medium text-ink-secondary">
+              {activeWallColor.name}
+            </span>
+          </div>
+          <div className="rounded-[var(--radius-sm)] border border-border bg-surface p-1.5 text-center">
+            <span
+              className="block h-6 w-full rounded-[5px] border border-black/10"
+              style={{
+                background: `linear-gradient(135deg, ${activeFloor.color} 0%, ${activeFloor.secondaryColor} 100%)`,
+              }}
+            />
+            <span className="mt-1 block truncate text-[10px] font-medium text-ink-secondary">
+              {activeFloor.name}
+            </span>
+          </div>
+          <div className="rounded-[var(--radius-sm)] border border-border bg-surface p-1.5 text-center">
+            <span
+              className="block h-6 w-full rounded-[5px] border border-black/10"
+              style={{ backgroundColor: activeCurtain.hex }}
+            />
+            <span className="mt-1 block truncate text-[10px] font-medium text-ink-secondary">
+              {curtain.enabled ? activeCurtain.name : 'بدون پرده'}
+            </span>
+          </div>
+        </div>
+      </section>
       {/* Wall Color */}
       <section>
         <SectionHeader

@@ -481,7 +481,7 @@ export function HomePage() {
           <div className="flex items-center gap-2">
             <span className="font-bold text-ink">رومورا</span>
             <span>·</span>
-            <span>نسخه رابط کاربری مستقل (TASK 003 — Agent 03: MOH)</span>
+            <span>استودیوی طراحی داخلی فارسی — آماده اتصال به موتور سه‌بعدی</span>
           </div>
           <div className="flex items-center gap-2">
             <Download className="h-3.5 w-3.5" />

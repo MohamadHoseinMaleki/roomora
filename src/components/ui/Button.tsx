@@ -45,12 +45,17 @@ export function Button({
   type = 'button',
   ...props
 }: ButtonProps) {
+  const hasDisplayOverride = /(^|\s)(hidden|flex|grid|block|inline-block|inline-flex)(\s|$)/.test(
+    className
+  );
+
   return (
     <button
       type={type}
       disabled={disabled || loading}
       className={[
-        'inline-flex items-center justify-center font-medium transition-all duration-150 whitespace-nowrap select-none',
+        hasDisplayOverride ? '' : 'inline-flex',
+        'items-center justify-center font-medium transition-all duration-150 whitespace-nowrap select-none',
         'disabled:opacity-50 disabled:cursor-not-allowed disabled:pointer-events-none',
         variantClasses[variant],
         sizeClasses[size],

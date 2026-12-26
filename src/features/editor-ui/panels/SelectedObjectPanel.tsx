@@ -160,7 +160,12 @@ export function SelectedObjectPanel() {
             </button>
           }
         />
-        <div className="rounded-[var(--radius-md)] border border-border bg-surface p-3 space-y-3.5">
+        <div
+          className={[
+            'rounded-[var(--radius-md)] border border-border bg-surface p-3 space-y-3.5 transition-opacity',
+            item.locked ? 'opacity-50 pointer-events-none' : '',
+          ].join(' ')}
+        >
           <Slider
             label="محور افقی (X)"
             value={item.x}
@@ -180,6 +185,11 @@ export function SelectedObjectPanel() {
             onChange={(val) => updateFurnitureItem(item.instanceId, { z: val })}
           />
         </div>
+        {item.locked && (
+          <p className="text-[10px] text-warning">
+            موقعیت قفل است؛ برای جابه‌جایی ابتدا قفل شیء را باز کنید.
+          </p>
+        )}
       </section>
 
       {/* Rotation & Scale */}

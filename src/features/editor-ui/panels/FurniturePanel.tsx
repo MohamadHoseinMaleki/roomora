@@ -192,8 +192,20 @@ export function FurniturePanel() {
                   <p className="mt-0.5 text-[10px] text-ink-secondary line-clamp-1">
                     {item.description}
                   </p>
-                  <p className="mt-1 text-[10px] text-ink-muted tabular-nums">
-                    {toPersianDigits(item.width)}×{toPersianDigits(item.depth)} متر · {item.style}
+                  <p className="mt-1 text-[10px] text-ink-muted tabular-nums flex items-center gap-2 flex-wrap">
+                    <span>
+                      {toPersianDigits(item.width)}×{toPersianDigits(item.depth)} متر · {item.style}
+                    </span>
+                    <span className="inline-flex items-center gap-0.5">
+                      {item.colorOptions.slice(0, 4).map((hex) => (
+                        <span
+                          key={hex}
+                          className="h-2.5 w-2.5 rounded-full border border-black/15"
+                          style={{ backgroundColor: hex }}
+                          aria-hidden="true"
+                        />
+                      ))}
+                    </span>
                   </p>
                 </div>
                 <IconButton

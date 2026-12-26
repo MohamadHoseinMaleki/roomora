@@ -12,10 +12,25 @@ const presetIcons: Record<string, typeof Sun> = {
 };
 
 export function LightingPanel() {
-  const { lighting, applyLightingPreset, updateLighting } = useRoomoraStore();
+  const { lighting, curtain, applyLightingPreset, updateLighting, setActiveTab } = useRoomoraStore();
 
   return (
     <div className="space-y-6">
+      <div className="flex items-center justify-between gap-2 rounded-[var(--radius-md)] border border-accent-border/80 bg-accent-soft/45 px-3 py-2.5 text-[11px]">
+        <span className="text-ink-secondary">
+          نور ورودی پنجره:{' '}
+          <strong className="font-bold text-ink">
+            {curtain.enabled ? `${toPersianDigits(curtain.openPercent)}٪ باز` : '۱۰۰٪ (بدون پرده)'}
+          </strong>
+        </span>
+        <button
+          type="button"
+          onClick={() => setActiveTab('curtains')}
+          className="font-semibold text-accent hover:underline shrink-0"
+        >
+          تنظیم پرده
+        </button>
+      </div>
       <section>
         <SectionHeader
           title="پیش‌تنظیم‌های نورپردازی"
@@ -93,7 +108,7 @@ export function LightingPanel() {
                 ? 'متعادل'
                 : 'گرم'
             }
-            helperText="سمت چپ: نور آفتابی گرم · سمت راست: نور سفید خنک"
+            helperText="سمت راست: نور سفید خنک (۰٪) · سمت چپ: نور آفتابی گرم (۱۰۰٪)"
             onChange={(val) => updateLighting({ warmth: val })}
           />
         </Card>

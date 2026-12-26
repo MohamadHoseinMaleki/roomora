@@ -304,7 +304,12 @@ export const useRoomoraStore = create<RoomoraState>((set, get) => ({
   setActiveTab: (tab) =>
     set((state) => ({
       activeTab: tab,
-      editorMode: tab === 'bathroom' ? 'bathroom' : tab === 'curtains' ? 'room' : state.editorMode,
+      editorMode:
+        tab === 'bathroom'
+          ? 'bathroom'
+          : tab === 'lighting'
+          ? state.editorMode
+          : 'room',
       isPanelOpen: true,
     })),
 

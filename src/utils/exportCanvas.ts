@@ -1,5 +1,6 @@
 import type {
   BathroomConfig,
+  CurtainConfig,
   EditorMode,
   LightingConfig,
   MaterialConfig,
@@ -12,6 +13,7 @@ import {
   BATHROOM_VANITY_FINISHES,
   BATHROOM_WALL_TILES,
   CURTAIN_COLORS,
+  CURTAIN_STYLES,
   FLOOR_MATERIALS,
   LIGHTING_PRESETS,
   WALL_COLORS,
@@ -25,6 +27,7 @@ export interface ExportSheetInput {
   editorMode: EditorMode;
   dimensions: RoomDimensions;
   materials: MaterialConfig;
+  curtain: CurtainConfig;
   lighting: LightingConfig;
   furniture: PlacedFurnitureItem[];
   bathroom: BathroomConfig;
@@ -67,7 +70,7 @@ export async function renderDesignSheetPng(input: ExportSheetInput): Promise<str
     throw new Error('مرورگر امکان ایجاد تصویر خروجی را ندارد.');
   }
 
-  // Background
+  // Background — warm cream canvas
   ctx.fillStyle = '#F8F6F2';
   ctx.fillRect(0, 0, width, height);
 
@@ -99,7 +102,7 @@ export async function renderDesignSheetPng(input: ExportSheetInput): Promise<str
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // Brand badge
+  // Brand header
   ctx.direction = 'rtl';
   ctx.textAlign = 'right';
   ctx.fillStyle = '#1B5C63';
@@ -133,14 +136,26 @@ export async function renderDesignSheetPng(input: ExportSheetInput): Promise<str
 
   // Stats cards
   const metrics = [
-    { label: 'ابعاد فضا', value: `${toPersianDigits(input.dimensions.width)} × ${toPersianDigits(input.dimensions.length)} متر` },
+    {
+      label: 'ابعاد فضا',
+      value: `${toPersianDigits(input.dimensions.width)} × ${toPersianDigits(input.dimensions.length)} متر`,
+    },
     { label: 'ارتفاع سقف', value: formatMeters(input.dimensions.height) },
     { label: 'مساحت کل', value: formatArea(input.dimensions.width, input.dimensions.length) },
-    { label: 'تعداد مبلمان', value: `${toPersianDigits(input.furniture.length)} عدد` },
+    {
+      label: input.editorMode === 'bathroom' ? 'نوع دوش' : 'تعداد مبلمان',
+      value:
+        input.editorMode === 'bathroom'
+          ? input.bathroom.showerType === 'walk_in_glass'
+            ? 'دوش واک‌این'
+            : input.bathroom.showerType === 'framed_cabin'
+            ? 'کابین قاب‌دار'
+            : 'وان و دوش'
+          : `${toPersianDigits(input.furniture.length)} عدد`,
+    },
   ];
 
   let cursorY = 272;
-  ctx.font = `600 14px ${font}`;
   metrics.forEach((m) => {
     drawRoundedRect(ctx, sidebarX + 34, cursorY, sidebarW - 68, 46, 12);
     ctx.fillStyle = '#F2EFE9';
@@ -157,21 +172,24 @@ export async function renderDesignSheetPng(input: ExportSheetInput): Promise<str
   });
 
   // Swatch summary
-  cursorY += 18;
+  cursorY += 16;
   ctx.textAlign = 'right';
   ctx.fillStyle = '#1E1C19';
   ctx.font = `700 17px ${font}`;
   ctx.fillText(
-    input.editorMode === 'bathroom' ? 'متریال‌های حمام و سرویس' : 'متریال‌ها و نورپردازی',
+    input.editorMode === 'bathroom' ? 'متریال‌های حمام و سرویس' : 'متریال‌ها، پرده و نورپردازی',
     sidebarX + sidebarW - 34,
     cursorY
   );
-  cursorY += 24;
+  cursorY += 22;
 
   const wallColor = WALL_COLORS.find((c) => c.id === input.materials.wallColorId);
   const wallFinish = WALL_FINISHES.find((f) => f.id === input.materials.wallFinishId);
   const floorMat = FLOOR_MATERIALS.find((f) => f.id === input.materials.floorMaterialId);
-  const curtain = CURTAIN_COLORS.find((c) => c.id === input.materials.curtainColorId);
+  const curtainColor =
+    CURTAIN_COLORS.find((c) => c.id === input.curtain.colorId) ??
+    CURTAIN_COLORS.find((c) => c.id === input.materials.curtainColorId);
+  const curtainStyle = CURTAIN_STYLES.find((s) => s.id === input.curtain.style);
   const lightPreset = LIGHTING_PRESETS.find((l) => l.id === input.lighting.presetId);
 
   const swatches =
@@ -197,13 +215,28 @@ export async function renderDesignSheetPng(input: ExportSheetInput): Promise<str
             value: BATHROOM_FIXTURES.find((x) => x.id === input.bathroom.fixtureFinish)?.name ?? '-',
             hex: BATHROOM_FIXTURES.find((x) => x.id === input.bathroom.fixtureFinish)?.color ?? '#B89456',
           },
+          {
+            label: 'امکانات ویژه',
+            value: `${input.bathroom.ledMirror ? 'آینه LED' : 'آینه ساده'}${input.bathroom.heatedFloor ? ' · گرمایش کف' : ''}`,
+            hex: input.bathroom.heatedFloor ? '#D6895E' : '#DCE9EE',
+          },
         ]
       : [
           { label: 'رنگ دیوار', value: wallColor?.name ?? '-', hex: wallColor?.hex ?? '#F3EFE8' },
           { label: 'بافت دیوار', value: wallFinish?.name ?? '-', hex: '#EBE6DD' },
           { label: 'کف‌پوش', value: floorMat?.name ?? '-', hex: floorMat?.color ?? '#C8A57D' },
-          { label: 'پرده', value: curtain?.name ?? '-', hex: curtain?.hex ?? '#F4EFE6' },
-          { label: 'نورپردازی', value: lightPreset?.name ?? '-', hex: lightPreset?.ambientHex ?? '#FFFFFF' },
+          {
+            label: 'پرده',
+            value: input.curtain.enabled
+              ? `${curtainColor?.name ?? '-'} · ${curtainStyle?.name ?? ''} (${toPersianDigits(input.curtain.openPercent)}٪ باز)`
+              : 'غیرفعال',
+            hex: input.curtain.enabled ? (curtainColor?.hex ?? '#F4EFE6') : '#E3DDD2',
+          },
+          {
+            label: 'نورپردازی',
+            value: `${lightPreset?.name ?? '-'} (${toPersianDigits(Math.round(input.lighting.intensity * 100))}٪)`,
+            hex: lightPreset?.ambientHex ?? '#FFFFFF',
+          },
         ];
 
   swatches.forEach((s) => {
@@ -220,9 +253,9 @@ export async function renderDesignSheetPng(input: ExportSheetInput): Promise<str
     ctx.fillText(s.label, sidebarX + sidebarW - 76, cursorY + 12);
 
     ctx.fillStyle = '#1E1C19';
-    ctx.font = `600 14px ${font}`;
+    ctx.font = `600 13.5px ${font}`;
     ctx.fillText(s.value, sidebarX + sidebarW - 76, cursorY + 28);
-    cursorY += 44;
+    cursorY += 48;
   });
 
   // Footer note
@@ -252,7 +285,6 @@ export async function renderDesignSheetPng(input: ExportSheetInput): Promise<str
   const roomX = stageX + (stageW - drawW) / 2;
   const roomY = stageY + (stageH - drawH) / 2;
 
-  // Floor fill
   const activeFloorHex =
     input.editorMode === 'bathroom'
       ? BATHROOM_FLOOR_TILES.find((f) => f.id === input.bathroom.floorTileId)?.color ?? '#CBBCA6'
@@ -302,67 +334,316 @@ export async function renderDesignSheetPng(input: ExportSheetInput): Promise<str
   ctx.strokeRect(roomX - 22, roomY - 22, drawW + 44, drawH + 44);
   ctx.strokeRect(roomX, roomY, drawW, drawH);
 
-  // Furniture or bathroom elements
+  // Door symbol on south wall
+  const doorW = Math.min(82, drawW * 0.22);
+  const doorX = roomX + drawW - doorW - 34;
+  const doorY = roomY + drawH;
+  ctx.fillStyle = '#F8F6F2';
+  ctx.fillRect(doorX, doorY - 2, doorW, 24);
+  ctx.strokeStyle = '#5A554D';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(doorX, doorY);
+  ctx.lineTo(doorX, doorY - doorW * 0.85);
+  ctx.stroke();
+  ctx.save();
+  ctx.setLineDash([5, 5]);
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(doorX, doorY, doorW * 0.85, -Math.PI / 2, 0, false);
+  ctx.stroke();
+  ctx.restore();
+
+  // Room or Bathroom detailed schematic
   if (input.editorMode === 'bathroom') {
     const vanityColor =
       BATHROOM_VANITY_FINISHES.find((v) => v.id === input.bathroom.vanityFinishId)?.color ?? '#C59E72';
     const fixtureColor =
       BATHROOM_FIXTURES.find((f) => f.id === input.bathroom.fixtureFinish)?.color ?? '#B89456';
 
-    // Shower area
-    drawRoundedRect(ctx, roomX + 18, roomY + 18, drawW * 0.36, drawH * 0.42, 8);
-    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    // Shower area (top-left)
+    const sw = drawW * 0.36;
+    const sh = drawH * 0.44;
+    drawRoundedRect(
+      ctx,
+      roomX + 18,
+      roomY + 18,
+      sw,
+      sh,
+      input.bathroom.showerType === 'bathtub_combo' ? 32 : 10
+    );
+    ctx.fillStyle =
+      input.bathroom.showerType === 'bathtub_combo'
+        ? '#F7F5F2'
+        : 'rgba(218, 236, 240, 0.58)';
     ctx.fill();
     ctx.strokeStyle = fixtureColor;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = input.bathroom.showerType === 'framed_cabin' ? 5 : 3;
     ctx.stroke();
 
-    // Vanity
-    drawRoundedRect(ctx, roomX + drawW - drawW * 0.38 - 18, roomY + 20, drawW * 0.38, drawH * 0.16, 6);
+    // Shower head
+    drawRoundedRect(
+      ctx,
+      roomX + 34,
+      roomY + 34,
+      34,
+      34,
+      input.bathroom.showerType === 'bathtub_combo' ? 17 : 8
+    );
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = fixtureColor;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Drain circle
+    ctx.beginPath();
+    ctx.arc(roomX + 18 + sw / 2, roomY + 18 + sh / 2, 9, 0, Math.PI * 2);
+    ctx.strokeStyle = fixtureColor;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    ctx.fillStyle = '#3C3731';
+    ctx.font = `600 14px ${font}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      input.bathroom.showerType === 'walk_in_glass'
+        ? 'دوش شیشه‌ای واک‌این'
+        : input.bathroom.showerType === 'framed_cabin'
+        ? 'کابین دوش قاب‌دار'
+        : 'وان و دوش ترکیبی',
+      roomX + 18 + sw / 2,
+      roomY + 18 + sh - 20
+    );
+
+    // Vanity + LED Mirror + Ceramic Sink + Faucet (top-right)
+    const vw = drawW * 0.4;
+    const vh = Math.min(92, drawH * 0.22);
+    const vx = roomX + drawW - vw - 18;
+    const vy = roomY + 20;
+
+    if (input.bathroom.ledMirror) {
+      drawRoundedRect(
+        ctx,
+        vx + vw * 0.14,
+        roomY - 14,
+        vw * 0.72,
+        18,
+        input.bathroom.mirrorShape === 'rectangular' ? 3 : 9
+      );
+      ctx.fillStyle = '#FFF6DA';
+      ctx.fill();
+    }
+
+    drawRoundedRect(ctx, vx, vy, vw, vh, 10);
     ctx.fillStyle = vanityColor;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(30,28,25,0.28)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(30,28,25,0.32)';
+    ctx.lineWidth = 1.8;
     ctx.stroke();
-  } else {
-    // Curtain on top wall
-    const winW = drawW * 0.56;
-    const winX = roomX + (drawW - winW) / 2;
-    ctx.fillStyle = '#D7E8F0';
-    ctx.fillRect(winX, roomY - 18, winW, 14);
-    ctx.fillStyle = curtain?.hex ?? '#F4EFE6';
-    ctx.fillRect(winX - 2, roomY + 2, winW * 0.16, 16);
-    ctx.fillRect(winX + winW - winW * 0.16 + 2, roomY + 2, winW * 0.16, 16);
 
-    input.furniture.forEach((item) => {
+    // Sink oval
+    ctx.beginPath();
+    ctx.ellipse(
+      vx + vw / 2,
+      vy + vh / 2 + 3,
+      Math.min(44, vw * 0.22),
+      Math.min(24, vh * 0.32),
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#CFCAC2';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    // Faucet dot
+    ctx.beginPath();
+    ctx.arc(vx + vw / 2, vy + 18, 5.5, 0, Math.PI * 2);
+    ctx.fillStyle = fixtureColor;
+    ctx.fill();
+
+    ctx.fillStyle = '#3C3731';
+    ctx.font = `600 13.5px ${font}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(
+      `روشویی · آینه ${
+        input.bathroom.mirrorShape === 'arch'
+          ? 'قوسی'
+          : input.bathroom.mirrorShape === 'round'
+          ? 'گرد'
+          : 'مستطیل'
+      }`,
+      vx + vw / 2,
+      vy + vh + 24
+    );
+
+    // Wall-hung WC (bottom-left)
+    drawRoundedRect(ctx, roomX + 26, roomY + drawH - 110, 66, 86, 28);
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fill();
+    ctx.strokeStyle = '#B8B2A8';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ctx.fillStyle = '#3C3731';
+    ctx.font = `600 13px ${font}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('سرویس وال‌هنگ', roomX + 59, roomY + drawH - 122);
+
+    // Heated floor coils
+    if (input.bathroom.heatedFloor) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(181, 109, 69, 0.55)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([7, 7]);
+      ctx.beginPath();
+      ctx.moveTo(roomX + drawW * 0.44, roomY + drawH * 0.58);
+      ctx.quadraticCurveTo(
+        roomX + drawW * 0.55,
+        roomY + drawH * 0.48,
+        roomX + drawW * 0.66,
+        roomY + drawH * 0.58
+      );
+      ctx.quadraticCurveTo(
+        roomX + drawW * 0.76,
+        roomY + drawH * 0.68,
+        roomX + drawW * 0.86,
+        roomY + drawH * 0.58
+      );
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = '#9E562E';
+      ctx.font = `600 13px ${font}`;
+      ctx.textAlign = 'center';
+      ctx.fillText('گرمایش از کف فعال', roomX + drawW * 0.65, roomY + drawH * 0.68);
+    }
+  } else {
+    // North Window + dynamic curtains synced with CurtainConfig
+    const winW = Math.min(drawW * 0.54, 420);
+    const winX = roomX + (drawW - winW) / 2;
+    const openRatio = input.curtain.enabled ? input.curtain.openPercent / 100 : 1;
+    const drapeW = Math.max(
+      14,
+      ((1 - openRatio) * winW) / 2 + (input.curtain.style === 'roman_blind' ? 0 : 14)
+    );
+    const lightConeFactor = input.curtain.enabled ? 0.25 + openRatio * 0.75 : 1;
+
+    ctx.fillStyle = '#D7E8F0';
+    ctx.fillRect(winX, roomY - 19, winW, 15);
+    ctx.strokeStyle = '#3C6B75';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(winX, roomY - 19, winW, 15);
+
+    if (lightPreset?.id !== 'cozy_night' && lightConeFactor > 0.1) {
+      ctx.save();
+      ctx.fillStyle = '#FFF9EB';
+      ctx.globalAlpha = (lightPreset?.id === 'golden_hour' ? 0.28 : 0.18) * lightConeFactor;
+      ctx.beginPath();
+      ctx.moveTo(winX, roomY);
+      ctx.lineTo(winX + winW, roomY);
+      ctx.lineTo(winX + winW + 40, roomY + Math.min(160, drawH * 0.38));
+      ctx.lineTo(winX - 40, roomY + Math.min(160, drawH * 0.38));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    if (input.curtain.enabled) {
+      const cHex = curtainColor?.hex ?? '#F4EFE6';
+      if (input.curtain.style === 'roman_blind') {
+        drawRoundedRect(ctx, winX, roomY + 2, winW, Math.max(6, (1 - openRatio) * 24 + 4), 4);
+        ctx.fillStyle = cHex;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(30,28,25,0.28)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      } else {
+        if (input.curtain.style === 'double_layer') {
+          ctx.fillStyle = 'rgba(250, 247, 242, 0.78)';
+          ctx.fillRect(winX, roomY + 2, winW, 8);
+        }
+        const drapeH = input.curtain.lengthStyle === 'floor' ? 20 : 13;
+        ctx.save();
+        ctx.globalAlpha = input.curtain.style === 'sheer_linen' ? 0.65 : 0.96;
+        drawRoundedRect(ctx, winX - 4, roomY + 2, drapeW, drapeH, 5);
+        ctx.fillStyle = cHex;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(30,28,25,0.28)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        drawRoundedRect(ctx, winX + winW - drapeW + 4, roomY + 2, drapeW, drapeH, 5);
+        ctx.fillStyle = cHex;
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(30,28,25,0.28)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Order rugs first
+    const orderedFurniture = [...input.furniture].sort((a, b) => {
+      const aRug = getCatalogItem(a.catalogId)?.shapeHint === 'rug' ? 0 : 1;
+      const bRug = getCatalogItem(b.catalogId)?.shapeHint === 'rug' ? 0 : 1;
+      return aRug - bRug;
+    });
+
+    orderedFurniture.forEach((item) => {
       const cat = getCatalogItem(item.catalogId);
-      const iw = (cat?.width ?? 0.8) * scale;
-      const id = (cat?.depth ?? 0.8) * scale;
+      const itemScale = item.scale ?? 1;
+      const iw = (cat?.width ?? 0.8) * itemScale * scale;
+      const id = (cat?.depth ?? 0.8) * itemScale * scale;
       const cx = roomX + drawW / 2 + item.x * scale;
       const cy = roomY + drawH / 2 + item.z * scale;
+      const isRug = cat?.shapeHint === 'rug';
+      const isRound =
+        cat?.shapeHint === 'table-round' ||
+        cat?.shapeHint === 'plant' ||
+        cat?.shapeHint === 'lamp';
 
       ctx.save();
       ctx.translate(cx, cy);
       ctx.rotate((item.rotation * Math.PI) / 180);
-      drawRoundedRect(ctx, -iw / 2, -id / 2, iw, id, cat?.shapeHint === 'table-round' ? Math.min(iw, id) / 2 : 8);
+      drawRoundedRect(
+        ctx,
+        -iw / 2,
+        -id / 2,
+        iw,
+        id,
+        isRound ? Math.min(iw, id) / 2 : isRug ? 4 : 9
+      );
       ctx.fillStyle = item.color;
-      ctx.globalAlpha = cat?.shapeHint === 'rug' ? 0.55 : 0.94;
+      ctx.globalAlpha = isRug ? 0.58 : 0.95;
       ctx.fill();
       ctx.globalAlpha = 1;
       ctx.strokeStyle = 'rgba(30,28,25,0.3)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      ctx.fillStyle = '#1E1C19';
-      ctx.font = `600 12px ${font}`;
-      ctx.textAlign = 'center';
-      ctx.fillText(item.label, 0, 4);
+      if (isRug) {
+        ctx.strokeStyle = 'rgba(244, 239, 230, 0.72)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-iw / 2 + 10, -id / 2 + 10, Math.max(8, iw - 20), Math.max(8, id - 20));
+      }
+
+      if (!isRug) {
+        ctx.fillStyle = '#1E1C19';
+        ctx.font = `600 12.5px ${font}`;
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(255,255,255,0.82)';
+        ctx.lineWidth = 3;
+        ctx.strokeText(item.label, 0, 4);
+        ctx.fillText(item.label, 0, 4);
+      }
       ctx.restore();
     });
   }
 
   // Dimension callouts
-  ctx.fillStyle = '#5A554D';
+  ctx.fillStyle = '#1E1C19';
   ctx.font = `700 16px ${font}`;
   ctx.textAlign = 'center';
   ctx.fillText(`عرض: ${formatMeters(input.dimensions.width)}`, roomX + drawW / 2, roomY - 40);

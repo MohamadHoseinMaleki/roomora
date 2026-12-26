@@ -120,6 +120,9 @@ export function RoomPanel() {
               </label>
             ))}
           </div>
+          <p className="text-[10px] text-ink-muted">
+            محدوده مجاز: عرض و طول ۲٫۴ تا ۱۲ متر · ارتفاع سقف ۲٫۴ تا ۴٫۸ متر
+          </p>
         </Card>
       </section>
 

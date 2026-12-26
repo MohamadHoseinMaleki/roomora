@@ -34,13 +34,18 @@ export function IconButton({
     ? 'bg-surface-subtle text-ink-secondary hover:bg-surface-muted hover:text-ink border-transparent'
     : 'bg-transparent text-ink-secondary hover:bg-surface-subtle hover:text-ink border-transparent';
 
+  const hasDisplayOverride = /(^|\s)(hidden|flex|grid|block|inline-block|inline-flex)(\s|$)/.test(
+    className
+  );
+
   return (
     <button
       type={type}
       aria-label={label}
       title={label}
       className={[
-        'inline-flex items-center justify-center border transition-all duration-150 shrink-0',
+        hasDisplayOverride ? '' : 'inline-flex',
+        'items-center justify-center border transition-all duration-150 shrink-0',
         'disabled:opacity-40 disabled:cursor-not-allowed disabled:pointer-events-none',
         sizeMap[size],
         variantClass,

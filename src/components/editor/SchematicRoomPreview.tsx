@@ -701,24 +701,50 @@ export function SchematicRoomPreview() {
                   />
                 )}
 
-                {/* Item Persian label */}
+                {/* Item Persian label (placed cleanly at top inner edge for rugs to avoid sofa occlusion) */}
                 <text
                   x={0}
-                  y={isRug ? id / 2 - 16 : 4}
+                  y={isRug ? -id / 2 + 24 : 4}
                   textAnchor="middle"
-                  fill={isSelected ? '#0F363B' : '#1E1C19'}
-                  fontSize="11"
+                  fill={isRug ? '#F8F6F2' : isSelected ? '#0F363B' : '#1E1C19'}
+                  fontSize={isRug ? '10' : '11'}
                   fontWeight="600"
                   pointerEvents="none"
+                  opacity={isRug ? 0.92 : 1}
                   style={{
                     paintOrder: 'stroke',
-                    stroke: 'rgba(255,255,255,0.78)',
+                    stroke: isRug ? 'rgba(30,28,25,0.45)' : 'rgba(255,255,255,0.82)',
                     strokeWidth: 3,
                     strokeLinejoin: 'round',
                   }}
                 >
-                  {item.label.length > 18 ? `${item.label.slice(0, 17)}…` : item.label}
+                  {item.label.length > 20 ? `${item.label.slice(0, 19)}…` : item.label}
                 </text>
+
+                {/* Front orientation tick for selected rotatable objects */}
+                {isSelected && !isRug && !isRound && (
+                  <line
+                    x1={0}
+                    y1={-id / 2}
+                    x2={0}
+                    y2={-id / 2 - 14}
+                    stroke="#1B5C63"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    pointerEvents="none"
+                  />
+                )}
+                {isSelected && !isRug && !isRound && (
+                  <circle
+                    cx={0}
+                    cy={-id / 2 - 16}
+                    r={4}
+                    fill="#1B5C63"
+                    stroke="#FFFFFF"
+                    strokeWidth="1.5"
+                    pointerEvents="none"
+                  />
+                )}
 
                 {/* Lock indicator badge */}
                 {item.locked && (

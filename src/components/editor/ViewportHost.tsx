@@ -143,8 +143,8 @@ export function ViewportHost({
 
             {previewState === 'ready' && (
               <SuccessBanner
-                title="اتصال قرارداد آماده و تست‌شده است (Success State Preview)"
-                description="پس از پاس‌دادن کامپوننت RoomScene، تمام تغییرات کاربر در لحظه به صحنه سه‌بعدی منتقل می‌شوند."
+                title="اتصال قرارداد آماده و تأییدشده است"
+                description="پس از اتصال کامپوننت RoomScene، تمام تغییرات کاربر در لحظه به صحنه سه‌بعدی منتقل می‌شوند."
               />
             )}
 
@@ -191,21 +191,21 @@ export function ViewportHost({
                   variant={previewState === 'loading' ? 'secondary' : 'ghost'}
                   onClick={() => setPreviewState('loading')}
                 >
-                  Loading
+                  در حال بارگذاری
                 </Button>
                 <Button
                   size="sm"
                   variant={previewState === 'error' ? 'secondary' : 'ghost'}
                   onClick={() => setPreviewState('error')}
                 >
-                  Error
+                  خطا
                 </Button>
                 <Button
                   size="sm"
                   variant={previewState === 'ready' ? 'secondary' : 'ghost'}
                   onClick={() => setPreviewState('ready')}
                 >
-                  Success
+                  موفق
                 </Button>
               </div>
             </div>

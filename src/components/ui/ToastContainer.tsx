@@ -35,7 +35,7 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
   return (
     <div
       aria-live="polite"
-      className="fixed bottom-5 left-5 z-[60] flex flex-col gap-2.5 w-[min(360px,calc(100vw-2.5rem))] pointer-events-none"
+      className="fixed bottom-12 left-4 sm:left-5 z-[60] flex flex-col gap-2.5 w-[min(360px,calc(100vw-2rem))] pointer-events-none"
     >
       {toasts.map((toast) => {
         const meta = toneMeta[toast.tone];
