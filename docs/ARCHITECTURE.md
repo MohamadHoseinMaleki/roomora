@@ -44,7 +44,12 @@ src/
     canvasBridge.ts        PNG export + camera reset bridge
   store/
     types.ts               base domain shapes + canonical aliases
-    useRoomoraStore.ts     the single Zustand store + autosave
+    useRoomoraStore.ts     composition root (public API unchanged)
+    defaults.ts            default project + per-kind wall/floor defaults
+    validation.ts          normalizeProject() — gate for all untrusted data
+    selectors.ts           documented selector hooks (useProject, ...)
+    slices/{editor,room,materials,furniture,lighting,project}Slice.ts
+    persistence/projectStorage.ts  versioned localStorage envelope + autosave
   shared/contracts.ts      canonical cross-agent contracts (Room, Material, ...)
   data/                    catalogues: furniture, materials, presets
   lib/utils.ts             Persian digits/dates, clamp, uid, download
@@ -65,9 +70,15 @@ docs/                      PRD · ARCHITECTURE · SHARED-CONTRACTS ·
 - Ephemeral UI state (selected tab, toasts) stays in components; editor
   interaction state that the scene needs (`selectedId`, `transformMode`,
   `dragging`) lives in the store.
-- Persistence: store subscribes to itself and writes the project JSON to
-  `localStorage` (`roomora-project-v1`). Cloud sync (later) must replace
-  this seam, not the actions.
+- Persistence (Task 005): `persistence/projectStorage.ts` autosaves a
+  **versioned envelope** `{version, savedAt, project}` under the same
+  `localStorage` key (`roomora-project-v1`), debounced, only when the
+  `project` reference changes. Legacy raw-project values are migrated on
+  load. All loaded/imported data passes `validation.normalizeProject`.
+  Cloud sync (later) must replace this seam, not the actions.
+- Errors (Task 005): `lib/errors.ts` (`reportError`/`onError` handler
+  registry — future remote-reporter seam) and a Persian `ErrorBoundary`
+  around the viewport and control panel in EditorPage.
 
 ## 4. 3D integration strategy
 

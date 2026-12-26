@@ -23,6 +23,7 @@ import {
   UtensilsCrossed,
 } from 'lucide-react';
 import { useRoomoraStore } from '@/store/useRoomoraStore';
+import { useSelectedItem } from '@/store/selectors';
 import { FURNITURE, FURNITURE_LIST, FURNITURE_CATEGORIES } from '@/data/furniture';
 import type { FurnitureType } from '@/store/types';
 import { faDigits, faNum } from '@/lib/utils';
@@ -52,7 +53,7 @@ export const FURNITURE_ICONS: Record<FurnitureType, ReactNode> = {
 };
 
 function SelectedEditor() {
-  const item = useRoomoraStore((s) => s.project.furniture.find((f) => f.id === s.selectedId));
+  const item = useSelectedItem();
   const dims = useRoomoraStore((s) => s.project.dimensions);
   const updateItem = useRoomoraStore((s) => s.updateItem);
   const removeItem = useRoomoraStore((s) => s.removeItem);

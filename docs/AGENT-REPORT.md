@@ -3,6 +3,31 @@
 > Maintained by **Agent 01 — MHM**. Last updated: Task 001 (branch
 > `feature/mhm/task-001-foundation`). Previous prototype commit: `517f6e1`.
 
+## Task 005 update — Core application architecture & functional foundation
+
+Branch: `feature/mhm/task-005-core-architecture` (from Task 001 branch).
+User-assigned TASK 005. **No contract changes** (additive modules only),
+**3D engine untouched** (`src/scene/**` unchanged), real code throughout:
+
+- **Modular sliced store** (`src/store/slices/`): editor, room, materials,
+  furniture, lighting, project slices composed by `useRoomoraStore.ts`
+  (public API `useRoomoraStore`/`DIM_LIMITS`/`defaultProject` unchanged).
+- **Versioned persistence** (`store/persistence/projectStorage.ts`):
+  envelope `{version:1, savedAt, project}` under the same localStorage key,
+  debounced autosave on project-reference change, flush on hide/unload,
+  observable status (`getStorageStatus`) shown live in the Project panel,
+  in-memory fallback adapter when localStorage is unavailable.
+- **Validation gate** (`store/validation.ts`): `normalizeProject` for all
+  untrusted data (storage + file import) — salvage-with-warnings semantics.
+- **Error handling** (`lib/errors.ts` + Persian `ErrorBoundary` around
+  viewport/panel): coded `RoomoraError`s, `reportError`/`onError` seam.
+- **Selector hooks** (`store/selectors.ts`) documented and adopted.
+- Verified end-to-end (headless Chromium): legacy-format save migrates;
+  rename persists across reload via the new envelope; corrupt JSON import
+  shows a Persian error and leaves the project intact; salvageable import
+  (unknown furniture type + invalid colour) loads with warnings and drops
+  only the invalid item — zero page errors. `typecheck`/`lint`/`build` green.
+
 ## 1. Repository status
 
 - **GitHub repository: NOT reachable from this environment.** ⛔
@@ -88,6 +113,7 @@ or redo that work; it formalises the foundation around it.
 |---|---|---|
 | `feature/roomora-agent/task-1-mvp` | — (initial) | local only, commit `517f6e1` (prototype MVP) |
 | `feature/mhm/task-001-foundation` | `feature/roomora-agent/task-1-mvp` | local only, Task 001 commit(s) |
+| `feature/mhm/task-005-core-architecture` | `feature/mhm/task-001-foundation` | local only, Task 005 commit(s) |
 | `main` | — | **not created yet** (bootstrap on first push, §8) |
 
 PRs: **none** — GitHub unreachable from this environment (§8). No work was

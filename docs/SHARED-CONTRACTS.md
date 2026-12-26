@@ -57,7 +57,9 @@ Exported as `COORDINATE_SYSTEM` from contracts. Never store cm/mm.
 ## 5. Saved-project JSON
 
 `localStorage` key `roomora-project-v1` holds one serialised
-`DesignProject`. JSON import/export (Project panel) uses the same shape.
+`DesignProject` — wrapped in the v1 envelope since Task 005 (§8);
+legacy bare values still load. JSON import/export (Project panel) uses
+the bare `DesignProject` shape, validated via `normalizeProject`.
 Any field rename/removal is a **breaking change**: bump the key/version,
 migrate old saves in `loadInitialProject`/`loadProject`, and note it here.
 
@@ -67,3 +69,30 @@ migrate old saves in `loadInitialProject`/`loadProject`, and note it here.
 2. Update `contracts.ts` + this doc + all consumers in the same PR.
 3. Keep aliases (`Wall` ⇄ `WallConfig`, `DesignProject` ⇄ `RoomoraProject`)
    until a coordinated cleanup task removes them.
+
+## 7. Task 005 additions (additive — no breaking contract changes)
+
+User-assigned Task 005 (core architecture) modularised the store
+**internally**; the `RoomoraStore` interface, all shapes above, action
+names/signatures, `DIM_LIMITS`, and `defaultProject()` are unchanged.
+
+New shared module APIs (additive, below the contract layer):
+- `store/validation.ts` — `normalizeProject(input, defaults): NormalizeResult`
+  (the only gate for untrusted project data; see §5 update below).
+- `store/persistence/projectStorage.ts` — `loadStoredProject`,
+  `saveStoredProject`, `clearStoredProject`, `attachProjectPersistence`,
+  `getStorageStatus`/`subscribeStorageStatus`, adapter seam for tests/SSR.
+- `store/selectors.ts` — `useProject`, `useSelectedItem`, `useSelectedId`,
+  `useTransformMode`, `useDragging` documented selector hooks.
+- `lib/errors.ts` — `RoomoraError`, `reportError`, `onError`, `safeJsonParse`.
+- Slice creators in `store/slices/*` implement `RoomoraStore`; the
+  composition root is `store/useRoomoraStore.ts`.
+
+## 8. On-disk format v1 (Task 005) + migration
+
+`localStorage['roomora-project-v1']` now holds
+`{ version: 1, savedAt, project }`. Pre-Task-005 raw project JSON under
+the same key is still accepted and migrated on load (next save rewrites
+the envelope). Future schema changes: bump `SCHEMA_VERSION` in
+`projectStorage.ts`, add an unwrap/migration branch, note it here.
+The exported/imported JSON file format is unchanged (bare `DesignProject`).

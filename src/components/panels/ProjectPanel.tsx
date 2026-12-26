@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import {
   Camera,
   Database,
@@ -12,8 +12,12 @@ import {
 } from 'lucide-react';
 import { useRoomoraStore } from '@/store/useRoomoraStore';
 import { exportCanvasPNG } from '@/scene/canvasBridge';
-import type { RoomoraProject } from '@/store/types';
+import { createDefaultProject } from '@/store/defaults';
+import { normalizeProject } from '@/store/validation';
+import { getStorageStatus, subscribeStorageStatus } from '@/store/persistence/projectStorage';
+import { reportError, safeJsonParse } from '@/lib/errors';
 import { downloadText, faDate, faDigits } from '@/lib/utils';
+import { AlertTriangle } from 'lucide-react';
 import { ActionButton, Section } from '../ui';
 
 export function ProjectPanel() {
@@ -23,6 +27,7 @@ export function ProjectPanel() {
   const resetProject = useRoomoraStore((s) => s.resetProject);
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const storageStatus = useSyncExternalStore(subscribeStorageStatus, getStorageStatus, getStorageStatus);
 
   const flash = (msg: string) => {
     setMessage(msg);
@@ -42,14 +47,24 @@ export function ProjectPanel() {
   const handleImport = async (file: File) => {
     try {
       const text = await file.text();
-      const parsed = JSON.parse(text) as RoomoraProject;
-      if (!parsed || typeof parsed !== 'object' || !parsed.dimensions || !Array.isArray(parsed.furniture)) {
-        flash('این فایل یک پروژه معتبر رومورا نیست.');
+      const parsed = safeJsonParse<unknown>(text);
+      if (!parsed.ok) {
+        flash('خواندن فایل ممکن نشد؛ مطمئن شوید فایل JSON سالم است.');
         return;
       }
-      loadProject(parsed);
-      flash('پروژه با موفقیت بارگذاری شد.');
-    } catch {
+      const result = normalizeProject(parsed.value, createDefaultProject());
+      if (!result.ok) {
+        flash(result.errors.join(' '));
+        return;
+      }
+      loadProject(result.project);
+      flash(
+        result.warnings.length > 0
+          ? `پروژه بارگذاری شد، اما ${faDigits(result.warnings.length)} بخش نیازمند اصلاح بود و با مقدار مناسب جایگزین شد.`
+          : 'پروژه با موفقیت بارگذاری شد.',
+      );
+    } catch (error) {
+      reportError(error, 'project-import');
       flash('خواندن فایل ممکن نشد؛ مطمئن شوید فایل JSON سالم است.');
     }
   };
@@ -93,10 +108,25 @@ export function ProjectPanel() {
       </Section>
 
       <Section title="ذخیره و خروجی" icon={<Save size={16} />} hint="تغییرات به‌صورت خودکار در مرورگر ذخیره می‌شوند؛ با بستن صفحه هم از بین نمی‌روند.">
-        <div className="flex items-center gap-2 rounded-xl bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-200">
-          <Database size={16} className="shrink-0" />
-          ذخیره خودکار فعال است (حافظه محلی مرورگر)
-        </div>
+        {storageStatus.persistent ? (
+          <div className="flex items-center gap-2 rounded-xl bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-200">
+            <Database size={16} className="shrink-0" />
+            ذخیره خودکار فعال است (حافظه محلی مرورگر)
+            {storageStatus.lastSavedAt && (
+              <span className="text-emerald-300/70">• آخرین ذخیره: {faDate(storageStatus.lastSavedAt)}</span>
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 rounded-xl bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200">
+            <AlertTriangle size={16} className="shrink-0" />
+            حافظه مرورگر در دسترس نیست؛ تغییرات فقط در این نشست نگه داشته می‌شوند (برای ماندگاری، خروجی JSON بگیرید).
+          </div>
+        )}
+        {storageStatus.lastError && (
+          <p className="mt-2 rounded-xl bg-red-500/10 px-3 py-2.5 text-xs leading-5 text-red-200">
+            {storageStatus.lastError}
+          </p>
+        )}
         <div className="mt-3 grid grid-cols-2 gap-2">
           <ActionButton variant="primary" onClick={handleExportImage}>
             <Camera size={15} /> خروجی تصویر

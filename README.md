@@ -31,7 +31,10 @@ npm run preview  # پیش‌نمایش بیلد تولید
 src/
   store/
     types.ts               # تایپ‌های دامنه (Project, FurnitureItem, ...)
-    useRoomoraStore.ts     # Zustand store — تنها منبع وضعیت؛ ذخیره خودکار localStorage
+    useRoomoraStore.ts     # ریشه ترکیب استور (ساخته‌شده از slices)
+    slices/                # ماژول‌های Room/Materials/Furniture/Lighting/Project/Editor
+    persistence/           # ذخیره‌سازی نسخه‌دار localStorage (envelope v1 + مهاجرت)
+    validation.ts          # normalizeProject — دروازه داده‌های ورودی
   data/
     furniture.ts           # کاتالوگ مبلمان (ابعاد، رنگ پیش‌فرض، دسته‌بندی)
     materials.ts           # متریال‌ها و پالت رنگ‌ها
@@ -69,14 +72,14 @@ src/
 این محیط اجرا به مخزن GitHub مشترک متصل نبوده و هیچ remoteای در دسترس نیست؛ بنابراین push و بازکردن PR از اینجا ممکن نبود. کد روی برنچ محلی زیر کامیت شده است:
 
 ```
-feature/mhm/task-001-foundation
+feature/mhm/task-005-core-architecture
 ```
 
 برای انتشار، صاحب مخزن remote را اضافه کند:
 
 ```bash
 git remote add origin <git@github.com:ORG/roomora.git>
-git push -u origin feature/mhm/task-001-foundation
+git push -u origin feature/mhm/task-005-core-architecture
 ```
 
 سپس طبق قوانین پروژه روی `main` مستقیم کامیت نشود و برای این برنچ PR باز شود.
@@ -92,4 +95,4 @@ git push -u origin feature/mhm/task-001-foundation
 
 ## English summary
 
-Roomora is a Persian-first, RTL, web-based 3D interior design studio (React + TS + Vite + Three.js + react-three-fiber/drei + zustand + Tailwind). It ships Iranian room presets, dimensions/material/curtain editing, a 20-item furniture catalog with drag + gizmo editing, lighting presets, a bathroom zone, autosave to localStorage, JSON import/export, and PNG export. Furniture is procedurally modelled (no external assets); the `FurnitureModel` interface is the integration point for future GLB assets. Local branch: `feature/mhm/task-001-foundation` (push pending remote configuration — see above).
+Roomora is a Persian-first, RTL, web-based 3D interior design studio (React + TS + Vite + Three.js + react-three-fiber/drei + zustand + Tailwind). It ships Iranian room presets, dimensions/material/curtain editing, a 20-item furniture catalog with drag + gizmo editing, lighting presets, a bathroom zone, autosave to localStorage, JSON import/export, and PNG export. Furniture is procedurally modelled (no external assets); the `FurnitureModel` interface is the integration point for future GLB assets. Local branch: `feature/mhm/task-005-core-architecture` (push pending remote configuration — see above).
