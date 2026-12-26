@@ -50,6 +50,16 @@ const ROOMORA_PROCEDURAL: AssetLicenseInfo = {
   notesFa: 'با پرمیتیوهای Three.js داخل همین مخزن ساخته شده است.',
 };
 
+const VINISH_CC_BY: AssetLicenseInfo = {
+  spdx: 'CC-BY-4.0',
+  authorFa: 'vinish.dev',
+  sourceNameFa: 'Low Poly Wardrobe — Vinish.Dev',
+  sourceUrl: 'https://vinish.dev/free-3d-models/low-poly-furniture',
+  licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+  attributionRequired: true,
+  notesFa: '"Low Poly Wardrobe" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 — استفاده تجاری مجاز با ذکر منبع؛ منبع در README و docs/ASSET-CATALOG.md ثبت شده است.',
+};
+
 export interface AssetCatalogEntry {
   /** شناسه نوع مبلمان در رومورا (همان FurnitureType) */
   id: FurnitureType;
@@ -97,6 +107,7 @@ export interface AssetCatalogEntry {
 
 const MODEL = (assetId: string) => `/models/kenney-furniture/${assetId}.glb`;
 const THUMB = (assetId: string) => `/thumbnails/kenney-furniture/${assetId}.png`;
+const THUMB_THIRD_PARTY = (assetId: string) => `/thumbnails/third-party/${assetId}.png`;
 
 export const ASSET_CATALOG: AssetCatalogEntry[] = [
   {
@@ -167,13 +178,11 @@ export const ASSET_CATALOG: AssetCatalogEntry[] = [
   },
   {
     id: 'wardrobe', assetId: 'wardrobe', nameFa: 'کمد لباس', categoryFa: 'اتاق خواب',
-    descriptionFa: 'کمد دو در با دسته‌های فلزی', format: 'procedural',
-    assetPath: null, thumbnailPath: null, sourceFile: null,
-    fileSizeBytes: null, triangles: null, sizeMeters: [1.8, 0.62, 2.1],
-    defaultColor: '#8a5a3b', fitBy: 'height', tintMaterials: [],
-    license: ROOMORA_PROCEDURAL, status: 'missing-glb', lazy: false,
-    placeholder: true,
-    placeholderReasonFa: 'در Kenney کمد لباس وجود ندارد. جایگزینی: یافتن GLB کمد CC0 (کاندید Quaternius) و تأیید ابعاد/جهت.',
+    descriptionFa: 'کمد دو در بلند؛ درها رنگ‌پذیر', format: 'glb',
+    assetPath: '/models/third-party/wardrobe.glb', thumbnailPath: THUMB_THIRD_PARTY('wardrobe'), sourceFile: 'low-poly-wardrobe.glb',
+    fileSizeBytes: 23040, triangles: 372, sizeMeters: [1.04, 0.65, 2.0],
+    defaultColor: '#a9c6a4', fitBy: 'height', tintMaterials: ['Paint_Sage'],
+    license: VINISH_CC_BY, status: 'available', lazy: true,
   },
   {
     id: 'nightstand', assetId: 'nightstand', nameFa: 'پاتختی', categoryFa: 'اتاق خواب',
@@ -210,7 +219,7 @@ export const ASSET_CATALOG: AssetCatalogEntry[] = [
     license: KENNEY_CC0, status: 'available', lazy: true,
   },
   {
-    id: 'rug', assetId: 'rug', nameFa: 'فرش ایرانی', categoryFa: 'دکور',
+    id: 'rug', assetId: 'rug-patterned', nameFa: 'فرش ایرانی', categoryFa: 'دکور',
     descriptionFa: 'فرش با نقش لوزی سنتی (مدل رویه‌ای؛ نسخه ساده GLB در library)', format: 'procedural',
     assetPath: null, thumbnailPath: null, sourceFile: null,
     fileSizeBytes: null, triangles: null, sizeMeters: [2.6, 1.85, 0.04],

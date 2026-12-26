@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * خروجی JSON کاتالوگ دارایی رومورا — Task 004
+ * خروجی JSON کاتالوگ دارایی رومورا — Task 004/008/012
  *
  * منبع حقیقت: src/data/assetCatalog.ts و src/data/materials.ts
  * خروجی: public/catalog/roomora-assets.json (قرارداد مصرف Agent 02 و UI)
@@ -56,7 +56,7 @@ verifyFileSizes(assetMod.ASSET_LIBRARY);
 const catalog = {
   schemaVersion: 1,
   titleFa: 'کاتالوگ دارایی و متریال رومورا',
-  task: 'Task 004 — Agent 04 (Yousef)',
+  task: 'Task 012 — Agent 04 (Yousef), catalog originally Task 004',
   generatedFrom: ['src/data/assetCatalog.ts', 'src/data/materials.ts'],
   materials: {
     wall: matMod.WALL_MATERIAL_OPTIONS,
