@@ -1,8 +1,10 @@
-import { useEffect, useMemo } from 'react';
+import { Suspense, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import type { ThreeEvent } from '@react-three/fiber';
+import { useGLTF } from '@react-three/drei';
 import type { FurnitureInstance } from '../../types';
 import { getCatalogItem } from '../../data/catalog';
+import { getAssetEntry, type AssetCatalogEntry } from '../../data/assetCatalog';
 import { createPatternTexture, shadeHex } from '../../lib/textures';
 import { dragState } from '../../lib/dragState';
 import { useRoomStore } from '../../store/useRoomStore';
@@ -412,7 +414,7 @@ function ShowerModel({ color }: { color: string }) {
   );
 }
 
-function ModelByType({ item, lit }: { item: FurnitureInstance; lit: boolean }) {
+function ProceduralModel({ item, lit }: { item: FurnitureInstance; lit: boolean }) {
   switch (item.type) {
     case 'sofa':
       return <SofaModel color={item.color} />;
@@ -457,6 +459,90 @@ function ModelByType({ item, lit }: { item: FurnitureInstance; lit: boolean }) {
   }
 }
 
+/**
+ * رندر GLB طبق قرارداد Task 004 (docs/ASSET-CATALOG.md):
+ * - بارگذاری تنبل با useGLTF هنگام اولین حضور در صحنه (کش Drei)
+ * - نرمال‌سازی یکنواخت: مرکز footprint روی مبدأ، کف مدل روی y=0،
+ *   مقیاس بر اساس fitBy و ابعاد هدف کاتالوگ
+ * - رنگ‌آمیزی فقط روی متریال‌های نام‌برده در tintMaterials
+ *   (مثلاً بدنه پارچه‌ای مبل = carpet)، بقیه متریال‌های فایل دست‌نخورده می‌مانند
+ */
+function GltfFurnitureModel({
+  entry,
+  item,
+  lit,
+}: {
+  entry: AssetCatalogEntry;
+  item: FurnitureInstance;
+  lit: boolean;
+}) {
+  const gltf = useGLTF(entry.assetPath ?? '');
+
+  const prepared = useMemo((): {
+    object: THREE.Object3D;
+    scale: number;
+    offset: [number, number, number];
+  } => {
+    const cloned = gltf.scene.clone(true);
+
+    const box = new THREE.Box3().setFromObject(cloned);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    const center = new THREE.Vector3();
+    box.getCenter(center);
+
+    const fitDenominator = Math.max(entry.fitBy === 'width' ? size.x : size.y, 1e-6);
+    const fitTarget = entry.fitBy === 'width' ? entry.sizeMeters[0] : entry.sizeMeters[2];
+    const scale = (fitTarget / fitDenominator) * (entry.displayScale ?? 1);
+
+    const matCache = new Map<THREE.Material, THREE.Material>();
+    const cloneMaterial = (mat: THREE.Material): THREE.Material => {
+      const cached = matCache.get(mat);
+      if (cached) return cached;
+      const copy = mat.clone() as THREE.MeshStandardMaterial;
+      if (entry.tintMaterials.includes(copy.name)) {
+        copy.color.set(item.color);
+      }
+      if (lit && entry.glowMaterials?.includes(copy.name)) {
+        copy.emissive.set('#ffb46b');
+        copy.emissiveIntensity = 1.1;
+      }
+      matCache.set(mat, copy);
+      return copy;
+    };
+
+    cloned.traverse((obj) => {
+      const mesh = obj as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const original = mesh.material;
+      const mats = Array.isArray(original) ? original.map(cloneMaterial) : cloneMaterial(original);
+      mesh.material = mats;
+      const matList = Array.isArray(mats) ? mats : [mats];
+      const hasTransparent = matList.some(
+        (m) => m.name === 'glass' || (m as THREE.MeshStandardMaterial).transparent,
+      );
+      mesh.castShadow = !hasTransparent;
+      mesh.receiveShadow = true;
+    });
+
+    return {
+      object: cloned,
+      scale,
+      offset: [-center.x * scale, -box.min.y * scale, -center.z * scale],
+    };
+  }, [gltf.scene, entry, item.color, lit]);
+
+  const rotationOffset = THREE.MathUtils.degToRad(entry.rotationOffsetY ?? 0);
+
+  return (
+    <group rotation={[0, rotationOffset, 0]}>
+      <group scale={prepared.scale} position={prepared.offset}>
+        <primitive object={prepared.object} />
+      </group>
+    </group>
+  );
+}
+
 interface FurnitureItemProps {
   item: FurnitureInstance;
   selected: boolean;
@@ -467,6 +553,7 @@ export function FurnitureItem({ item, selected, lit }: FurnitureItemProps) {
   const select = useRoomStore((s) => s.select);
   const setDragging = useRoomStore((s) => s.setDragging);
   const catalog = getCatalogItem(item.catalogId);
+  const entry = getAssetEntry(item.catalogId);
   const ringRadius = Math.max(catalog.size[0], catalog.size[1]) * 0.72 + 0.12;
 
   const handlePointerDown = (e: ThreeEvent<PointerEvent>) => {
@@ -488,7 +575,13 @@ export function FurnitureItem({ item, selected, lit }: FurnitureItemProps) {
       rotation={[0, THREE.MathUtils.degToRad(item.rotationY), 0]}
       onPointerDown={handlePointerDown}
     >
-      <ModelByType item={item} lit={lit} />
+      {entry.format === 'glb' && entry.assetPath ? (
+        <Suspense fallback={<ProceduralModel item={item} lit={lit} />}>
+          <GltfFurnitureModel entry={entry} item={item} lit={lit} />
+        </Suspense>
+      ) : (
+        <ProceduralModel item={item} lit={lit} />
+      )}
       {selected ? (
         <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[ringRadius, ringRadius + 0.05, 40]} />

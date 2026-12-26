@@ -34,7 +34,15 @@ import {
   UtensilsCrossed,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { CATEGORIES, CATALOG, CURTAIN_COLORS, FLOOR_COLORS, WALL_COLORS } from '../../data/catalog';
+import { CATEGORIES, CATALOG, CURTAIN_COLORS, WALL_COLORS } from '../../data/catalog';
+import {
+  BATHROOM_FIXTURE_FINISHES,
+  BATHROOM_FLOOR_TILES,
+  BATHROOM_LIGHTING_OPTIONS,
+  BATHROOM_WALL_TILES,
+  FLOORING_OPTIONS,
+  WALL_STRUCTURE_OPTIONS,
+} from '../../data/materials';
 import { ROOM_PRESETS } from '../../data/presets';
 import { LIGHTING_PRESETS } from '../../data/lighting';
 import { useRoomStore } from '../../store/useRoomStore';
@@ -45,7 +53,6 @@ import type {
   FurnitureType,
   LightingPresetId,
   RoomConfig,
-  WallMaterialId,
 } from '../../types';
 
 const TYPE_ICONS: Record<FurnitureType, LucideIcon> = {
@@ -99,10 +106,12 @@ function SwatchGrid({
   colors,
   value,
   onPick,
+  showLabels = false,
 }: {
   colors: Swatch[];
   value: string;
   onPick: (hex: string) => void;
+  showLabels?: boolean;
 }) {
   return (
     <div className="flex flex-wrap gap-2">
@@ -114,11 +123,67 @@ function SwatchGrid({
             type="button"
             title={c.labelFa}
             onClick={() => onPick(c.hex)}
-            className={`h-9 w-9 rounded-xl border-2 transition ${
-              active ? 'scale-110 border-brand-600 shadow' : 'border-white shadow ring-1 ring-stone-200 hover:scale-105'
+            className="flex w-14 flex-col items-center gap-1"
+          >
+            <span
+              className={`h-9 w-9 rounded-xl border-2 transition ${
+                active ? 'scale-110 border-brand-600 shadow' : 'border-white shadow ring-1 ring-stone-200 hover:scale-105'
+              }`}
+              style={{ backgroundColor: c.hex }}
+            />
+            {showLabels ? (
+              <span className={`text-center text-[10px] leading-4 ${active ? 'font-bold text-brand-700' : 'text-stone-500'}`}>
+                {c.labelFa}
+              </span>
+            ) : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+interface TextureOption {
+  id: string;
+  labelFa: string;
+  hex: string;
+  texturePath: string;
+}
+
+/** کارت‌های کف‌پوش/کاشی با پیش‌نمایش بافت واقعی (Task 004) */
+function TextureCards<T extends TextureOption>({
+  options,
+  activeId,
+  onPick,
+}: {
+  options: T[];
+  activeId: string;
+  onPick: (option: T) => void;
+}) {
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {options.map((opt) => {
+        const active = activeId === opt.id;
+        return (
+          <button
+            key={opt.id}
+            type="button"
+            onClick={() => onPick(opt)}
+            title={opt.labelFa}
+            className={`rounded-xl border p-1.5 text-center transition ${
+              active ? 'border-brand-500 bg-brand-50 shadow-sm' : 'border-sand-300 bg-white hover:border-brand-300'
             }`}
-            style={{ backgroundColor: c.hex }}
-          />
+          >
+            <img
+              src={opt.texturePath}
+              alt={opt.labelFa}
+              loading="lazy"
+              className={`mb-1.5 h-12 w-full rounded-lg object-cover ${active ? 'ring-2 ring-brand-500' : 'ring-1 ring-stone-200'}`}
+            />
+            <span className={`block text-[11px] leading-4 ${active ? 'font-bold text-brand-700' : 'text-stone-600'}`}>
+              {opt.labelFa}
+            </span>
+          </button>
         );
       })}
     </div>
@@ -207,13 +272,6 @@ function DimensionSlider({
   );
 }
 
-const WALL_MATERIALS: { id: WallMaterialId; labelFa: string }[] = [
-  { id: 'plain', labelFa: 'ساده و مات' },
-  { id: 'brick', labelFa: 'آجر سنتی' },
-  { id: 'panel', labelFa: 'پنل چوبی عمودی' },
-  { id: 'tile', labelFa: 'کاشی سرامیکی' },
-];
-
 const FLOOR_MATERIALS: { id: FloorMaterialId; labelFa: string }[] = [
   { id: 'wood', labelFa: 'چوب طبیعی' },
   { id: 'parquet', labelFa: 'پارکت بلوکی' },
@@ -252,7 +310,15 @@ export function ControlPanel() {
   const loadProject = useRoomStore((s) => s.loadProject);
   const loadProjectData = useRoomStore((s) => s.loadProjectData);
   const deleteProject = useRoomStore((s) => s.deleteProject);
+  const setItemColor = useRoomStore((s) => s.setItemColor);
   const projectName = useRoomStore((s) => s.projectName);
+
+  /** پرداخت حمام: اعمال رنگ روی همه نمونه‌های یک وسیله در صحنه */
+  const applyFixtureFinish = (targetType: FurnitureType, hex: string) => {
+    items
+      .filter((it) => it.type === targetType)
+      .forEach((it) => setItemColor(it.uid, hex));
+  };
 
   const filteredCatalog = CATALOG.filter((c) => category === 'همه' || c.categoryFa === category);
 
@@ -397,9 +463,18 @@ export function ControlPanel() {
                       className="group relative rounded-2xl border border-sand-300 bg-white p-3 text-right shadow-sm transition hover:border-brand-400 hover:shadow-card"
                     >
                       <Plus className="absolute left-2 top-2 h-4 w-4 text-brand-500 opacity-0 transition group-hover:opacity-100" />
-                      <span className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-sand-100 text-stone-600 transition group-hover:bg-brand-50 group-hover:text-brand-600">
-                        <Icon className="h-6 w-6" />
-                      </span>
+                      {item.thumbnailPath ? (
+                        <img
+                          src={item.thumbnailPath}
+                          alt={item.nameFa}
+                          loading="lazy"
+                          className="mb-2 h-16 w-full rounded-xl bg-[#34344e] object-contain ring-1 ring-stone-200"
+                        />
+                      ) : (
+                        <span className="mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-sand-100 text-stone-600 transition group-hover:bg-brand-50 group-hover:text-brand-600">
+                          <Icon className="h-6 w-6" />
+                        </span>
+                      )}
                       <span className="block text-[13px] font-bold leading-5 text-stone-800">{item.nameFa}</span>
                       <span className="block text-[11px] text-stone-400">
                         {faMeters(item.size[0])} × {faMeters(item.size[1])}
@@ -430,7 +505,7 @@ export function ControlPanel() {
           <>
             <section>
               <SectionTitle>رنگ دیوار</SectionTitle>
-              <SwatchGrid colors={WALL_COLORS} value={room.wallColor} onPick={(hex) => setRoom({ wallColor: hex })} />
+              <SwatchGrid colors={WALL_COLORS} value={room.wallColor} onPick={(hex) => setRoom({ wallColor: hex })} showLabels />
               <div className="mt-3">
                 <ColorWell labelFa="رنگ سفارشی دیوار" value={room.wallColor} onPick={(hex) => setRoom({ wallColor: hex })} />
               </div>
@@ -438,25 +513,35 @@ export function ControlPanel() {
 
             <section>
               <SectionTitle>جنس دیوار</SectionTitle>
-              <OptionCards options={WALL_MATERIALS} value={room.wallMaterial} onPick={(id) => setRoom({ wallMaterial: id })} />
+              <OptionCards options={WALL_STRUCTURE_OPTIONS} value={room.wallMaterial} onPick={(id) => setRoom({ wallMaterial: id })} />
             </section>
 
             <section>
-              <SectionTitle>جنس کف</SectionTitle>
-              <OptionCards options={FLOOR_MATERIALS} value={room.floorMaterial} onPick={(id) => setRoom({ floorMaterial: id })} />
-            </section>
-
-            <section>
-              <SectionTitle>رنگ کف</SectionTitle>
-              <SwatchGrid colors={FLOOR_COLORS} value={room.floorColor} onPick={(hex) => setRoom({ floorColor: hex })} />
+              <SectionTitle>کف‌پوش آماده</SectionTitle>
+              <TextureCards
+                options={FLOORING_OPTIONS}
+                activeId={
+                  FLOORING_OPTIONS.find(
+                    (o) =>
+                      o.material === room.floorMaterial &&
+                      o.hex.toLowerCase() === room.floorColor.toLowerCase(),
+                  )?.id ?? ''
+                }
+                onPick={(opt) => setRoom({ floorMaterial: opt.material, floorColor: opt.hex })}
+              />
               <div className="mt-3">
-                <ColorWell labelFa="رنگ سفارشی کف" value={room.floorColor} onPick={(hex) => setRoom({ floorColor: hex })} />
+                <ColorWell labelFa="رنگ سفارشی کف (با جنس فعلی)" value={room.floorColor} onPick={(hex) => setRoom({ floorColor: hex })} />
               </div>
             </section>
 
             <section>
+              <SectionTitle>جنس کف (ترکیب سفارشی)</SectionTitle>
+              <OptionCards options={FLOOR_MATERIALS} value={room.floorMaterial} onPick={(id) => setRoom({ floorMaterial: id })} />
+            </section>
+
+            <section>
               <SectionTitle>رنگ پرده</SectionTitle>
-              <SwatchGrid colors={CURTAIN_COLORS} value={room.curtainColor} onPick={(hex) => setRoom({ curtainColor: hex })} />
+              <SwatchGrid colors={CURTAIN_COLORS} value={room.curtainColor} onPick={(hex) => setRoom({ curtainColor: hex })} showLabels />
               <div className="mt-3">
                 <ColorWell labelFa="رنگ سفارشی پرده" value={room.curtainColor} onPick={(hex) => setRoom({ curtainColor: hex })} />
               </div>
@@ -466,10 +551,69 @@ export function ControlPanel() {
             </section>
 
             {room.layoutId === 'bathroom' ? (
-              <section className="rounded-2xl bg-teal-50 p-3 text-xs leading-6 text-teal-900 ring-1 ring-teal-100">
-                نکته حمام: برای نتیجه بهتر، جنس دیوار «کاشی سرامیکی» و جنس کف «کاشی» انتخاب شده است. وان، دوش،
-                روشویی و توالت را از بخش «حمام» در زبانه چیدمان اضافه یا جابه‌جا کنید و رنگ کابینت روشویی را
-                از کارت انتخاب‌شده تغییر دهید.
+              <section className="space-y-5 rounded-2xl bg-teal-50 p-4 ring-1 ring-teal-100">
+                <h3 className="text-sm font-bold text-teal-950">تنظیمات حمام</h3>
+
+                <div>
+                  <p className="mb-2 text-xs font-medium text-teal-900">کاشی کف حمام</p>
+                  <TextureCards
+                    options={BATHROOM_FLOOR_TILES}
+                    activeId={BATHROOM_FLOOR_TILES.find((o) => o.hex.toLowerCase() === room.floorColor.toLowerCase())?.id ?? ''}
+                    onPick={(opt) => setRoom({ floorMaterial: 'tile', floorColor: opt.hex })}
+                  />
+                </div>
+
+                <div>
+                  <p className="mb-2 text-xs font-medium text-teal-900">کاشی دیوار حمام</p>
+                  <TextureCards
+                    options={BATHROOM_WALL_TILES}
+                    activeId={BATHROOM_WALL_TILES.find((o) => o.hex.toLowerCase() === room.wallColor.toLowerCase())?.id ?? ''}
+                    onPick={(opt) => setRoom({ wallMaterial: 'tile', wallColor: opt.hex })}
+                  />
+                </div>
+
+                <div>
+                  <p className="mb-2 text-xs font-medium text-teal-900">پرداخت وسایل (روی همه نمونه‌های صحنه)</p>
+                  <div className="space-y-3">
+                    {BATHROOM_FIXTURE_FINISHES.map((finish) => {
+                      const count = items.filter((it) => it.type === finish.targetType).length;
+                      return (
+                        <div key={finish.targetType} className="flex items-center justify-between gap-2">
+                          <span className="text-xs text-teal-950">
+                            {finish.labelFa}
+                            {count === 0 ? <span className="text-teal-600"> (در صحنه نیست)</span> : null}
+                          </span>
+                          <span className="flex gap-1.5">
+                            {finish.options.map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                title={opt.labelFa}
+                                disabled={count === 0}
+                                onClick={() => applyFixtureFinish(finish.targetType, opt.hex)}
+                                className="h-7 w-7 rounded-full border-2 border-white shadow ring-1 ring-teal-200 transition hover:scale-110 disabled:cursor-not-allowed disabled:opacity-35"
+                                style={{ backgroundColor: opt.hex }}
+                              />
+                            ))}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <p className="mb-2 text-xs font-medium text-teal-900">نور حمام</p>
+                  <OptionCards
+                    options={BATHROOM_LIGHTING_OPTIONS.map((o) => ({ id: o.id, labelFa: o.labelFa }))}
+                    value={room.lighting}
+                    onPick={(id) => setRoom({ lighting: id })}
+                  />
+                </div>
+
+                <p className="text-[11px] leading-5 text-teal-800">
+                  وان، توالت فرنگی، روشویی، آینه و کابین دوش را از دسته «حمام» در زبانه چیدمان اضافه یا جابه‌جا کنید.
+                </p>
               </section>
             ) : null}
           </>

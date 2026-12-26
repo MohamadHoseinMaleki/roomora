@@ -34,6 +34,12 @@ export interface CatalogItem {
   descriptionFa: string;
   defaultColor: string;
   size: SizeTuple;
+  /** Task 004: مسیر دارایی سه‌بعدی؛ null یعنی مدل رویه‌ای داخلی */
+  assetPath?: string | null;
+  /** Task 004: مسیر بندانگشتی در صورت وجود */
+  thumbnailPath?: string | null;
+  /** Task 004: قالب دارایی رندرشونده */
+  assetFormat?: 'glb' | 'procedural';
 }
 
 export interface FurnitureInstance {

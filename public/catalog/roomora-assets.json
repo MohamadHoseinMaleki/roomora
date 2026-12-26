@@ -1,0 +1,1201 @@
+{
+  "schemaVersion": 1,
+  "titleFa": "کاتالوگ دارایی و متریال رومورا",
+  "task": "Task 004 — Agent 04 (Yousef)",
+  "generatedFrom": [
+    "src/data/assetCatalog.ts",
+    "src/data/materials.ts"
+  ],
+  "materials": {
+    "wall": [
+      {
+        "id": "wall-white",
+        "labelFa": "سفید",
+        "hex": "#ffffff",
+        "pattern": "plain",
+        "roughness": 0.92,
+        "finishFa": "مات"
+      },
+      {
+        "id": "wall-warm-white",
+        "labelFa": "سفید گرم",
+        "hex": "#f6f0e4",
+        "pattern": "plain",
+        "roughness": 0.92,
+        "finishFa": "مات"
+      },
+      {
+        "id": "wall-beige",
+        "labelFa": "بژ",
+        "hex": "#dfd2b8",
+        "pattern": "plain",
+        "roughness": 0.9,
+        "finishFa": "مات"
+      },
+      {
+        "id": "wall-light-gray",
+        "labelFa": "خاکستری روشن",
+        "hex": "#d8d8d5",
+        "pattern": "plain",
+        "roughness": 0.9,
+        "finishFa": "مات"
+      },
+      {
+        "id": "wall-dark-gray",
+        "labelFa": "خاکستری تیره",
+        "hex": "#6e6e6b",
+        "pattern": "plain",
+        "roughness": 0.88,
+        "finishFa": "مات"
+      },
+      {
+        "id": "wall-olive",
+        "labelFa": "زیتونی",
+        "hex": "#8b8c6d",
+        "pattern": "plain",
+        "roughness": 0.9,
+        "finishFa": "مات"
+      },
+      {
+        "id": "wall-blue",
+        "labelFa": "آبی",
+        "hex": "#93a9be",
+        "pattern": "plain",
+        "roughness": 0.88,
+        "finishFa": "نیمه‌مات"
+      },
+      {
+        "id": "wall-terracotta",
+        "labelFa": "سفالی",
+        "hex": "#b5654d",
+        "pattern": "plain",
+        "roughness": 0.9,
+        "finishFa": "مات"
+      }
+    ],
+    "wallStructures": [
+      {
+        "id": "plain",
+        "labelFa": "ساده و مات"
+      },
+      {
+        "id": "brick",
+        "labelFa": "آجر سنتی"
+      },
+      {
+        "id": "panel",
+        "labelFa": "پنل چوبی عمودی"
+      },
+      {
+        "id": "tile",
+        "labelFa": "کاشی سرامیکی"
+      }
+    ],
+    "flooring": [
+      {
+        "id": "floor-light-wood",
+        "labelFa": "چوب روشن",
+        "hex": "#c8a06a",
+        "material": "wood",
+        "pattern": "wood",
+        "roughness": 0.8,
+        "texturePath": "/textures/materials/floor-light-wood.jpg"
+      },
+      {
+        "id": "floor-dark-wood",
+        "labelFa": "چوب تیره",
+        "hex": "#6f4630",
+        "material": "wood",
+        "pattern": "wood",
+        "roughness": 0.75,
+        "texturePath": "/textures/materials/floor-dark-wood.jpg"
+      },
+      {
+        "id": "floor-oak",
+        "labelFa": "بلوطی (پارکت)",
+        "hex": "#a87c52",
+        "material": "parquet",
+        "pattern": "parquet",
+        "roughness": 0.8,
+        "texturePath": "/textures/materials/floor-oak.jpg"
+      },
+      {
+        "id": "floor-marble",
+        "labelFa": "مرمر",
+        "hex": "#cfc8b8",
+        "material": "marble",
+        "pattern": "marble",
+        "roughness": 0.3,
+        "texturePath": "/textures/materials/floor-marble.jpg"
+      },
+      {
+        "id": "floor-light-ceramic",
+        "labelFa": "سرامیک روشن",
+        "hex": "#e3e0d8",
+        "material": "tile",
+        "pattern": "tile",
+        "roughness": 0.35,
+        "texturePath": "/textures/materials/floor-light-ceramic.jpg"
+      },
+      {
+        "id": "floor-dark-ceramic",
+        "labelFa": "سرامیک تیره",
+        "hex": "#5c6663",
+        "material": "tile",
+        "pattern": "tile",
+        "roughness": 0.4,
+        "texturePath": "/textures/materials/floor-dark-ceramic.jpg"
+      }
+    ],
+    "curtains": [
+      {
+        "id": "curtain-white",
+        "labelFa": "سفید",
+        "hex": "#faf7f0"
+      },
+      {
+        "id": "curtain-cream",
+        "labelFa": "کرم",
+        "hex": "#e9dcc3"
+      },
+      {
+        "id": "curtain-gray",
+        "labelFa": "خاکستری",
+        "hex": "#9a9a98"
+      },
+      {
+        "id": "curtain-beige",
+        "labelFa": "بژ",
+        "hex": "#d8c6a5"
+      },
+      {
+        "id": "curtain-dark-green",
+        "labelFa": "سبز تیره",
+        "hex": "#33503f"
+      }
+    ],
+    "lighting": [
+      {
+        "id": "light-daylight",
+        "labelFa": "نور روز",
+        "mapsTo": "day"
+      },
+      {
+        "id": "light-warm",
+        "labelFa": "نور گرم",
+        "mapsTo": "evening"
+      },
+      {
+        "id": "light-neutral",
+        "labelFa": "نور خنثی",
+        "mapsTo": "bright"
+      },
+      {
+        "id": "light-evening-mood",
+        "labelFa": "حال‌وهوای شب",
+        "mapsTo": "night"
+      }
+    ],
+    "bathroom": {
+      "floorTiles": [
+        {
+          "id": "bath-floor-mint",
+          "labelFa": "نعنایی روشن",
+          "hex": "#bfe0d8",
+          "texturePath": "/textures/materials/bath-floor-mint.jpg"
+        },
+        {
+          "id": "bath-floor-warm",
+          "labelFa": "سفید گرم",
+          "hex": "#ede9e0",
+          "texturePath": "/textures/materials/bath-floor-warm.jpg"
+        },
+        {
+          "id": "bath-floor-gray",
+          "labelFa": "خاکستری",
+          "hex": "#66706d",
+          "texturePath": "/textures/materials/bath-floor-gray.jpg"
+        }
+      ],
+      "wallTiles": [
+        {
+          "id": "bath-wall-white",
+          "labelFa": "سفید",
+          "hex": "#f4f6f5",
+          "texturePath": "/textures/materials/bath-wall-white.jpg"
+        },
+        {
+          "id": "bath-wall-mint",
+          "labelFa": "نعنایی",
+          "hex": "#ddeee8",
+          "texturePath": "/textures/materials/bath-wall-mint.jpg"
+        },
+        {
+          "id": "bath-wall-blue",
+          "labelFa": "آبی خاکستری",
+          "hex": "#b9cbd2",
+          "texturePath": "/textures/materials/bath-wall-blue.jpg"
+        }
+      ],
+      "fixtureFinishes": [
+        {
+          "targetType": "sink",
+          "labelFa": "روشویی",
+          "options": [
+            {
+              "id": "sink-mint",
+              "labelFa": "فیروزه‌ای مات",
+              "hex": "#7fb3a8"
+            },
+            {
+              "id": "sink-warm-white",
+              "labelFa": "سفید گرم",
+              "hex": "#e8e2d5"
+            },
+            {
+              "id": "sink-navy",
+              "labelFa": "سرمه‌ای",
+              "hex": "#31485f"
+            }
+          ]
+        },
+        {
+          "targetType": "shower",
+          "labelFa": "قاب دوش",
+          "options": [
+            {
+              "id": "shower-teal-dark",
+              "labelFa": "سبز نفتی",
+              "hex": "#33565e"
+            },
+            {
+              "id": "shower-graphite",
+              "labelFa": "گرافیتی",
+              "hex": "#3f3f46"
+            },
+            {
+              "id": "shower-brass",
+              "labelFa": "برنجی",
+              "hex": "#c9a24b"
+            }
+          ]
+        },
+        {
+          "targetType": "mirror",
+          "labelFa": "قاب آینه",
+          "options": [
+            {
+              "id": "mirror-wood",
+              "labelFa": "چوب گردویی",
+              "hex": "#8a5a3b"
+            },
+            {
+              "id": "mirror-gold",
+              "labelFa": "طلایی",
+              "hex": "#c9a24b"
+            },
+            {
+              "id": "mirror-dark",
+              "labelFa": "دودی",
+              "hex": "#3f3f46"
+            }
+          ]
+        }
+      ],
+      "lighting": [
+        {
+          "id": "bright",
+          "labelFa": "نور خنثی روشن",
+          "descriptionFa": "مناسب حمام و آرایش"
+        },
+        {
+          "id": "evening",
+          "labelFa": "نور گرم",
+          "descriptionFa": "فضای آرام و عصرگاهی"
+        }
+      ]
+    }
+  },
+  "assets": [
+    {
+      "id": "sofa",
+      "assetId": "sofa",
+      "nameFa": "مبل راحتی دو نفره",
+      "categoryFa": "نشیمن",
+      "descriptionFa": "مبل اصلی برای استراحت و پذیرایی",
+      "format": "glb",
+      "assetPath": "/models/kenney-furniture/sofa.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/sofa.png",
+      "sourceFile": "loungeSofa.glb",
+      "fileSizeBytes": 11680,
+      "triangles": 128,
+      "sizeMeters": [
+        2.2,
+        0.95,
+        1.05
+      ],
+      "defaultColor": "#e8a183",
+      "fitBy": "height",
+      "tintMaterials": [
+        "carpet"
+      ],
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "lazy": true
+    },
+    {
+      "id": "armchair",
+      "assetId": "armchair",
+      "nameFa": "مبل تک‌نفره",
+      "categoryFa": "نشیمن",
+      "descriptionFa": "صندلی راحتی برای گوشه دنج اتاق",
+      "format": "glb",
+      "assetPath": "/models/kenney-furniture/armchair.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/armchair.png",
+      "sourceFile": "loungeChair.glb",
+      "fileSizeBytes": 11680,
+      "triangles": 128,
+      "sizeMeters": [
+        1.05,
+        0.9,
+        1
+      ],
+      "defaultColor": "#7a8b6f",
+      "fitBy": "height",
+      "tintMaterials": [
+        "carpet"
+      ],
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "lazy": true
+    },
+    {
+      "id": "coffeeTable",
+      "assetId": "coffee-table",
+      "nameFa": "میز جلو مبلی",
+      "categoryFa": "نشیمن",
+      "descriptionFa": "میز چوبی میان مبل‌ها",
+      "format": "glb",
+      "assetPath": "/models/kenney-furniture/coffee-table.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/coffee-table.png",
+      "sourceFile": "tableCoffee.glb",
+      "fileSizeBytes": 10032,
+      "triangles": 124,
+      "sizeMeters": [
+        1.3,
+        0.8,
+        0.46
+      ],
+      "defaultColor": "#8a5a3b",
+      "fitBy": "height",
+      "tintMaterials": [
+        "wood"
+      ],
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "lazy": true
+    },
+    {
+      "id": "tvConsole",
+      "assetId": "tv-console",
+      "nameFa": "کنسول تلویزیون",
+      "categoryFa": "نشیمن",
+      "descriptionFa": "به همراه نمایشگر دیواری",
+      "format": "procedural",
+      "assetPath": null,
+      "thumbnailPath": null,
+      "sourceFile": null,
+      "fileSizeBytes": null,
+      "triangles": null,
+      "sizeMeters": [
+        1.8,
+        0.45,
+        1.55
+      ],
+      "defaultColor": "#6b4630",
+      "fitBy": "height",
+      "tintMaterials": [],
+      "license": {
+        "spdx": "Proprietary-Roomora",
+        "authorFa": "Roomora",
+        "sourceNameFa": "مدل رویه‌ای داخلی رومورا",
+        "sourceUrl": "",
+        "licenseUrl": "",
+        "attributionRequired": false,
+        "notesFa": "با پرمیتیوهای Three.js داخل همین مخزن ساخته شده است."
+      },
+      "status": "missing-glb",
+      "lazy": false
+    },
+    {
+      "id": "bookshelf",
+      "assetId": "bookshelf",
+      "nameFa": "کتابخانه چوبی",
+      "categoryFa": "نشیمن",
+      "descriptionFa": "قفسه کتاب با طبقه‌های چوبی",
+      "format": "glb",
+      "assetPath": "/models/kenney-furniture/bookshelf.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/bookshelf.png",
+      "sourceFile": "bookcaseOpen.glb",
+      "fileSizeBytes": 22332,
+      "triangles": 320,
+      "sizeMeters": [
+        0.95,
+        0.45,
+        1.9
+      ],
+      "defaultColor": "#7d5233",
+      "fitBy": "height",
+      "tintMaterials": [
+        "wood"
+      ],
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "lazy": true
+    },
+    {
+      "id": "diningTable",
+      "assetId": "dining-table",
+      "nameFa": "میز ناهارخوری",
+      "categoryFa": "نشیمن",
+      "descriptionFa": "میز شش نفره چوبی",
+      "format": "glb",
+      "assetPath": "/models/kenney-furniture/dining-table.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/dining-table.png",
+      "sourceFile": "table.glb",
+      "fileSizeBytes": 9980,
+      "triangles": 120,
+      "sizeMeters": [
+        1.95,
+        1.05,
+        0.76
+      ],
+      "defaultColor": "#8a5a3b",
+      "fitBy": "height",
+      "tintMaterials": [
+        "wood"
+      ],
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "lazy": true
+    },
+    {
+      "id": "chair",
+      "assetId": "chair",
+      "nameFa": "صندلی ناهارخوری",
+      "categoryFa": "نشیمن",
+      "descriptionFa": "صندلی چوبی با نشیمن نرم",
+      "format": "glb",
+      "assetPath": "/models/kenney-furniture/chair.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/chair.png",
+      "sourceFile": "chairCushion.glb",
+      "fileSizeBytes": 15152,
+      "triangles": 196,
+      "sizeMeters": [
+        0.44,
+        0.44,
+        0.92
+      ],
+      "defaultColor": "#a06a42",
+      "fitBy": "height",
+      "tintMaterials": [
+        "carpet"
+      ],
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "lazy": true
+    },
+    {
+      "id": "bed",
+      "assetId": "bed",
+      "nameFa": "تخت دونفره",
+      "categoryFa": "اتاق خواب",
+      "descriptionFa": "تخت با روتختی و بالش",
+      "format": "glb",
+      "assetPath": "/models/kenney-furniture/bed.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/bed.png",
+      "sourceFile": "bedDouble.glb",
+      "fileSizeBytes": 27832,
+      "triangles": 264,
+      "sizeMeters": [
+        1.8,
+        2.25,
+        0.78
+      ],
+      "defaultColor": "#7a8b6f",
+      "fitBy": "height",
+      "tintMaterials": [
+        "carpet"
+      ],
+      "rotationOffsetY": 90,
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "lazy": true
+    },
+    {
+      "id": "wardrobe",
+      "assetId": "wardrobe",
+      "nameFa": "کمد لباس",
+      "categoryFa": "اتاق خواب",
+      "descriptionFa": "کمد دو در با دسته‌های فلزی",
+      "format": "procedural",
+      "assetPath": null,
+      "thumbnailPath": null,
+      "sourceFile": null,
+      "fileSizeBytes": null,
+      "triangles": null,
+      "sizeMeters": [
+        1.8,
+        0.62,
+        2.1
+      ],
+      "defaultColor": "#8a5a3b",
+      "fitBy": "height",
+      "tintMaterials": [],
+      "license": {
+        "spdx": "Proprietary-Roomora",
+        "authorFa": "Roomora",
+        "sourceNameFa": "مدل رویه‌ای داخلی رومورا",
+        "sourceUrl": "",
+        "licenseUrl": "",
+        "attributionRequired": false,
+        "notesFa": "با پرمیتیوهای Three.js داخل همین مخزن ساخته شده است."
+      },
+      "status": "missing-glb",
+      "lazy": false
+    },
+    {
+      "id": "nightstand",
+      "assetId": "nightstand",
+      "nameFa": "پاتختی",
+      "categoryFa": "اتاق خواب",
+      "descriptionFa": "میز کوچک کنار تخت",
+      "format": "procedural",
+      "assetPath": null,
+      "thumbnailPath": null,
+      "sourceFile": null,
+      "fileSizeBytes": null,
+      "triangles": null,
+      "sizeMeters": [
+        0.52,
+        0.42,
+        0.52
+      ],
+      "defaultColor": "#96603a",
+      "fitBy": "height",
+      "tintMaterials": [],
+      "license": {
+        "spdx": "Proprietary-Roomora",
+        "authorFa": "Roomora",
+        "sourceNameFa": "مدل رویه‌ای داخلی رومورا",
+        "sourceUrl": "",
+        "licenseUrl": "",
+        "attributionRequired": false,
+        "notesFa": "با پرمیتیوهای Three.js داخل همین مخزن ساخته شده است."
+      },
+      "status": "missing-glb",
+      "lazy": false
+    },
+    {
+      "id": "desk",
+      "assetId": "desk",
+      "nameFa": "میز تحریر",
+      "categoryFa": "اتاق خواب",
+      "descriptionFa": "میز کار ساده چوبی",
+      "format": "glb",
+      "assetPath": "/models/kenney-furniture/desk.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/desk.png",
+      "sourceFile": "desk.glb",
+      "fileSizeBytes": 18260,
+      "triangles": 198,
+      "sizeMeters": [
+        1.4,
+        0.68,
+        0.8
+      ],
+      "defaultColor": "#8a5a3b",
+      "fitBy": "width",
+      "tintMaterials": [
+        "wood"
+      ],
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "lazy": true
+    },
+    {
+      "id": "floorLamp",
+      "assetId": "floor-lamp",
+      "nameFa": "چراغ ایستاده",
+      "categoryFa": "دکور",
+      "descriptionFa": "نور گرم برای گوشه اتاق",
+      "format": "glb",
+      "assetPath": "/models/kenney-furniture/floor-lamp.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/floor-lamp.png",
+      "sourceFile": "lampRoundFloor.glb",
+      "fileSizeBytes": 7740,
+      "triangles": 76,
+      "sizeMeters": [
+        0.38,
+        0.38,
+        1.62
+      ],
+      "defaultColor": "#3f4a44",
+      "fitBy": "height",
+      "tintMaterials": [],
+      "glowMaterials": [
+        "lamp"
+      ],
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "lazy": true
+    },
+    {
+      "id": "plant",
+      "assetId": "plant",
+      "nameFa": "گلدان تزئینی",
+      "categoryFa": "دکور",
+      "descriptionFa": "گلدان با برگ‌های سبز",
+      "format": "glb",
+      "assetPath": "/models/kenney-furniture/plant.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/plant.png",
+      "sourceFile": "pottedPlant.glb",
+      "fileSizeBytes": 8536,
+      "triangles": 60,
+      "sizeMeters": [
+        0.42,
+        0.42,
+        1.15
+      ],
+      "defaultColor": "#b5654d",
+      "fitBy": "height",
+      "tintMaterials": [],
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "lazy": true
+    },
+    {
+      "id": "rug",
+      "assetId": "rug",
+      "nameFa": "فرش ایرانی",
+      "categoryFa": "دکور",
+      "descriptionFa": "فرش با نقش لوزی سنتی (مدل رویه‌ای؛ نسخه ساده GLB در library)",
+      "format": "procedural",
+      "assetPath": null,
+      "thumbnailPath": null,
+      "sourceFile": null,
+      "fileSizeBytes": null,
+      "triangles": null,
+      "sizeMeters": [
+        2.6,
+        1.85,
+        0.04
+      ],
+      "defaultColor": "#9b3b32",
+      "fitBy": "height",
+      "tintMaterials": [],
+      "license": {
+        "spdx": "Proprietary-Roomora",
+        "authorFa": "Roomora",
+        "sourceNameFa": "مدل رویه‌ای داخلی رومورا",
+        "sourceUrl": "",
+        "licenseUrl": "",
+        "attributionRequired": false,
+        "notesFa": "با پرمیتیوهای Three.js داخل همین مخزن ساخته شده است."
+      },
+      "status": "missing-glb",
+      "lazy": false
+    },
+    {
+      "id": "bathtub",
+      "assetId": "bathtub",
+      "nameFa": "وان حمام",
+      "categoryFa": "حمام",
+      "descriptionFa": "وان سرامیکی سفید",
+      "format": "glb",
+      "assetPath": "/models/kenney-furniture/bathtub.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/bathtub.png",
+      "sourceFile": "bathtub.glb",
+      "fileSizeBytes": 44384,
+      "triangles": 602,
+      "sizeMeters": [
+        1.72,
+        0.82,
+        0.62
+      ],
+      "defaultColor": "#eef2f0",
+      "fitBy": "width",
+      "tintMaterials": [
+        "carpetWhite"
+      ],
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "lazy": true
+    },
+    {
+      "id": "toilet",
+      "assetId": "toilet",
+      "nameFa": "توالت فرنگی",
+      "categoryFa": "حمام",
+      "descriptionFa": "توالت سرامیکی با مخزن",
+      "format": "glb",
+      "assetPath": "/models/kenney-furniture/toilet.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/toilet.png",
+      "sourceFile": "toilet.glb",
+      "fileSizeBytes": 21984,
+      "triangles": 232,
+      "sizeMeters": [
+        0.7,
+        0.7,
+        0.85
+      ],
+      "defaultColor": "#f2f4f3",
+      "fitBy": "height",
+      "tintMaterials": [
+        "carpetWhite"
+      ],
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "lazy": true
+    },
+    {
+      "id": "sink",
+      "assetId": "sink",
+      "nameFa": "روشویی",
+      "categoryFa": "حمام",
+      "descriptionFa": "روشویی پایه‌دار سرامیکی",
+      "format": "glb",
+      "assetPath": "/models/kenney-furniture/sink.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/sink.png",
+      "sourceFile": "bathroomSink.glb",
+      "fileSizeBytes": 28360,
+      "triangles": 316,
+      "sizeMeters": [
+        0.95,
+        0.52,
+        0.95
+      ],
+      "defaultColor": "#7fb3a8",
+      "fitBy": "height",
+      "tintMaterials": [
+        "carpetWhite"
+      ],
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "lazy": true
+    },
+    {
+      "id": "mirror",
+      "assetId": "mirror",
+      "nameFa": "آینه قدی",
+      "categoryFa": "حمام",
+      "descriptionFa": "آینه با قاب چوبی و پایه",
+      "format": "procedural",
+      "assetPath": null,
+      "thumbnailPath": null,
+      "sourceFile": null,
+      "fileSizeBytes": null,
+      "triangles": null,
+      "sizeMeters": [
+        0.82,
+        0.14,
+        1.42
+      ],
+      "defaultColor": "#8a5a3b",
+      "fitBy": "height",
+      "tintMaterials": [],
+      "license": {
+        "spdx": "Proprietary-Roomora",
+        "authorFa": "Roomora",
+        "sourceNameFa": "مدل رویه‌ای داخلی رومورا",
+        "sourceUrl": "",
+        "licenseUrl": "",
+        "attributionRequired": false,
+        "notesFa": "با پرمیتیوهای Three.js داخل همین مخزن ساخته شده است."
+      },
+      "status": "missing-glb",
+      "lazy": false
+    },
+    {
+      "id": "shower",
+      "assetId": "shower",
+      "nameFa": "کابین دوش",
+      "categoryFa": "حمام",
+      "descriptionFa": "دوش شیشه‌ای با قاب فلزی",
+      "format": "glb",
+      "assetPath": "/models/kenney-furniture/shower.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/shower.png",
+      "sourceFile": "shower.glb",
+      "fileSizeBytes": 64984,
+      "triangles": 810,
+      "sizeMeters": [
+        1,
+        1,
+        2
+      ],
+      "defaultColor": "#33565e",
+      "fitBy": "height",
+      "tintMaterials": [
+        "metal"
+      ],
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "lazy": true
+    }
+  ],
+  "library": [
+    {
+      "assetId": "bench",
+      "nameFa": "نیمکت چوبی",
+      "categoryFa": "نشیمن",
+      "descriptionFa": "نیمکت ساده بدون پشتی",
+      "assetPath": "/models/kenney-furniture/bench.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/bench.png",
+      "sourceFile": "bench.glb",
+      "fileSizeBytes": 13128,
+      "triangles": 168,
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "wiringNoteFa": "نیازمند نوع مبلمان جدید در FurnitureType"
+    },
+    {
+      "assetId": "books",
+      "nameFa": "دسته کتاب",
+      "categoryFa": "دکور",
+      "descriptionFa": "چند کتاب روی هم برای دکور طبقه",
+      "assetPath": "/models/kenney-furniture/books.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/books.png",
+      "sourceFile": "books.glb",
+      "fileSizeBytes": 7520,
+      "triangles": 62,
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "wiringNoteFa": "به‌عنوان دکور روی کتابخانه قابل استفاده آینده"
+    },
+    {
+      "assetId": "pillow",
+      "nameFa": "بالش بلند",
+      "categoryFa": "اتاق خواب",
+      "descriptionFa": "بالش تزئینی بلند",
+      "assetPath": "/models/kenney-furniture/pillow.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/pillow.png",
+      "sourceFile": "pillowLong.glb",
+      "fileSizeBytes": 6128,
+      "triangles": 50,
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "wiringNoteFa": "جزئی از مدل تخت است؛ آیتم مستقل لازم ندارد"
+    },
+    {
+      "assetId": "coat-rack",
+      "nameFa": "جالباسی ایستاده",
+      "categoryFa": "دکور",
+      "descriptionFa": "جالباسی چوبی پایه‌دار",
+      "assetPath": "/models/kenney-furniture/coat-rack.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/coat-rack.png",
+      "sourceFile": "coatRackStanding.glb",
+      "fileSizeBytes": 16776,
+      "triangles": 190,
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "wiringNoteFa": "نیازمند نوع مبلمان جدید در FurnitureType"
+    },
+    {
+      "assetId": "table-lamp",
+      "nameFa": "چراغ رومیزی گرد",
+      "categoryFa": "دکور",
+      "descriptionFa": "چراغ کوچک برای میز و پاتختی",
+      "assetPath": "/models/kenney-furniture/table-lamp.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/table-lamp.png",
+      "sourceFile": "lampRoundTable.glb",
+      "fileSizeBytes": 7744,
+      "triangles": 76,
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "wiringNoteFa": "برای پاتختی آینده؛ فعلاً چراغ ایستاده GLB است"
+    },
+    {
+      "assetId": "round-table",
+      "nameFa": "میز گرد",
+      "categoryFa": "نشیمن",
+      "descriptionFa": "میز گرد کوچک",
+      "assetPath": "/models/kenney-furniture/round-table.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/round-table.png",
+      "sourceFile": "tableRound.glb",
+      "fileSizeBytes": 7840,
+      "triangles": 80,
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "wiringNoteFa": "گونه جایگزین میز جلو مبلی/ناهارخوری"
+    },
+    {
+      "assetId": "bathroom-cabinet",
+      "nameFa": "کابینت حمام",
+      "categoryFa": "حمام",
+      "descriptionFa": "کابینت دیواری کوچک حمام",
+      "assetPath": "/models/kenney-furniture/bathroom-cabinet.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/bathroom-cabinet.png",
+      "sourceFile": "bathroomCabinet.glb",
+      "fileSizeBytes": 7768,
+      "triangles": 64,
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "wiringNoteFa": "گونه جایگزین برای آینه/روشویی دیواری آینده"
+    },
+    {
+      "assetId": "mirror-wall",
+      "nameFa": "آینه دیواری حمام",
+      "categoryFa": "حمام",
+      "descriptionFa": "آینه کوچک دیواری بالای روشویی",
+      "assetPath": "/models/kenney-furniture/mirror-wall.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/mirror-wall.png",
+      "sourceFile": "bathroomMirror.glb",
+      "fileSizeBytes": 7660,
+      "triangles": 72,
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "wiringNoteFa": "آینه قدی فعلی رویه‌ای است؛ این گزینه دیواری برای حمام کوچک مناسب‌تر است"
+    },
+    {
+      "assetId": "tv-modern",
+      "nameFa": "تلویزیون مدرن",
+      "categoryFa": "نشیمن",
+      "descriptionFa": "نمایشگر تخت مدرن (بدون کنسول)",
+      "assetPath": "/models/kenney-furniture/tv-modern.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/tv-modern.png",
+      "sourceFile": "televisionModern.glb",
+      "fileSizeBytes": 7428,
+      "triangles": 72,
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "wiringNoteFa": "ترکیب با cabinetTelevision آینده؛ فعلاً کنسول+تلویزیون رویه‌ای یکجا است"
+    },
+    {
+      "assetId": "rug",
+      "nameFa": "فرش ساده مستطیل",
+      "categoryFa": "دکور",
+      "descriptionFa": "فرش ساده تک‌رنگ",
+      "assetPath": "/models/kenney-furniture/rug.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/rug.png",
+      "sourceFile": "rugRectangle.glb",
+      "fileSizeBytes": 3212,
+      "triangles": 28,
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "wiringNoteFa": "فرش فعلی رومورا نقش سنتی ایرانی دارد و ترجیح داده شد"
+    },
+    {
+      "assetId": "side-table",
+      "nameFa": "میز کنار مبل",
+      "categoryFa": "نشیمن",
+      "descriptionFa": "میز کوچک کنار مبلمان",
+      "assetPath": "/models/kenney-furniture/side-table.glb",
+      "thumbnailPath": "/thumbnails/kenney-furniture/side-table.png",
+      "sourceFile": "sideTable.glb",
+      "fileSizeBytes": 10520,
+      "triangles": 118,
+      "license": {
+        "spdx": "CC0-1.0",
+        "authorFa": "Kenney",
+        "sourceNameFa": "Kenney Furniture Kit",
+        "sourceUrl": "https://kenney.nl/assets/furniture-kit",
+        "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "attributionRequired": false,
+        "notesFa": "استفاده، تغییر و انتشار آزاد (تجاری و شخصی)؛ ذکر منبع الزامی نیست."
+      },
+      "status": "available",
+      "wiringNoteFa": "گونه جایگزین پاتختی/میز عسلی آینده"
+    }
+  ]
+}
