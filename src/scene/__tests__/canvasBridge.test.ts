@@ -83,6 +83,7 @@ afterEach(() => {
   canvasBridge.renderer = null;
   canvasBridge.renderFrame = null;
   canvasBridge.resetView = null;
+  canvasBridge.setOverlaysVisible = null;
   vi.restoreAllMocks();
 });
 
@@ -252,5 +253,67 @@ describe('absolute cap boundary (Task 028)', () => {
     expect(fake.canvas.width).toBe(8200);
     expect(fake.canvas.height).toBe(4000);
     expect((URL as unknown as { createObjectURL: ReturnType<typeof vi.fn> }).createObjectURL).not.toHaveBeenCalled();
+  });
+});
+
+// Task 034 — editor overlays (selection box / gizmo) must be hidden
+// around the capture render and restored on EVERY path, so exported
+// PNGs are clean scene renders. The registration stays optional:
+// without it, capture still works exactly as before (TASK026–028).
+describe('editor overlays around capture (Task 034)', () => {
+  function installOverlayRecorder(fake: ReturnType<typeof makeFakeRenderer>) {
+    canvasBridge.setOverlaysVisible = (visible: boolean) => {
+      fake.calls.push(`overlays:${visible}`);
+    };
+  }
+
+  it('hides overlays before the capture render and restores them after (1x)', async () => {
+    const fake = installFake();
+    installOverlayRecorder(fake);
+    await expect(exportCanvasPNG('clean.png', 1)).resolves.toBe(true);
+    const hide = fake.calls.indexOf('overlays:false');
+    const render = fake.calls.indexOf('render');
+    const blob = fake.calls.indexOf('toBlob');
+    const show = fake.calls.indexOf('overlays:true');
+    expect(hide).toBeGreaterThanOrEqual(0);
+    expect(hide).toBeLessThan(render); // hidden before the forced latest-frame render
+    expect(render).toBeLessThan(blob); // latest frame rendered before capture
+    expect(show).toBeGreaterThan(blob); // restored after capture
+    expect(fake.calls[fake.calls.length - 1]).toBe('render'); // viewport re-rendered clean state last
+  });
+
+  it('hides and restores overlays at 2x with pixel ratio restored', async () => {
+    const fake = installFake();
+    installOverlayRecorder(fake);
+    await expect(exportCanvasPNG('clean2x.png', 2)).resolves.toBe(true);
+    expect(fake.captureSizes).toEqual([{ w: 1600, h: 1200 }]);
+    expect(fake.calls).toContain('overlays:false');
+    expect(fake.calls).toContain('overlays:true');
+    expect(fake.getPr()).toBe(1);
+  });
+
+  it('restores overlays when the capture fails (null blob)', async () => {
+    const fake = installFake({ blob: null });
+    installOverlayRecorder(fake);
+    await expect(exportCanvasPNG('fail.png', 2)).resolves.toBe(false);
+    expect(fake.calls).toContain('overlays:false');
+    expect(fake.calls).toContain('overlays:true');
+    expect(fake.getPr()).toBe(1);
+  });
+
+  it('restores overlays when the forced render throws', async () => {
+    const fake = installFake({ renderThrows: true });
+    installOverlayRecorder(fake);
+    await expect(exportCanvasPNG('fail2.png', 2)).resolves.toBe(false);
+    expect(fake.calls).toContain('overlays:false');
+    expect(fake.calls).toContain('overlays:true');
+    expect(fake.getPr()).toBe(1);
+  });
+
+  it('still captures when no overlay registration exists (optional bridge half)', async () => {
+    const fake = installFake();
+    canvasBridge.setOverlaysVisible = null;
+    await expect(exportCanvasPNG('plain.png', 1)).resolves.toBe(true);
+    expect(fake.captureSizes).toEqual([{ w: 800, h: 600 }]);
   });
 });

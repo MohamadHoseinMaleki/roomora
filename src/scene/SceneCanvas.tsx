@@ -143,12 +143,12 @@ function RoomShellConnected({ wallVisibility }: { wallVisibility: WallVisibility
   );
 }
 
-function FurnitureLayerConnected() {
+function FurnitureLayerConnected({ overlayObjects }: { overlayObjects: Set<THREE.Object3D> }) {
   const furniture = useRoomoraStore((s) => s.project.furniture);
   return (
     <>
       {furniture.map((item) => (
-        <FurnitureInstance key={item.id} item={item} />
+        <FurnitureInstance key={item.id} item={item} overlayObjects={overlayObjects} />
       ))}
     </>
   );
@@ -172,7 +172,14 @@ function CameraControls() {
   );
 }
 
-const FurnitureInstance = memo(function FurnitureInstance({ item }: { item: FurnitureItem }) {
+const FurnitureInstance = memo(function FurnitureInstance({
+  item,
+  overlayObjects,
+}: {
+  item: FurnitureItem;
+  /** TASK034: editor-only scene objects (selection box, gizmo) hidden during PNG export. */
+  overlayObjects: Set<THREE.Object3D>;
+}) {
   const selected = useRoomoraStore((s) => s.selectedId === item.id);
   const select = useRoomoraStore((s) => s.select);
   const updateItem = useRoomoraStore((s) => s.updateItem);
@@ -180,9 +187,31 @@ const FurnitureInstance = memo(function FurnitureInstance({ item }: { item: Furn
   const setDragging = useRoomoraStore((s) => s.setDragging);
   const dims = useRoomoraStore((s) => s.project.dimensions);
   const [groupNode, setGroupNode] = useState<THREE.Group | null>(null);
+  const [selMesh, setSelMesh] = useState<THREE.Mesh | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const controlsRef = useRef<any>(null);
   const dragRef = useRef({ active: false, offX: 0, offZ: 0, planeY: 0 });
+
+  // TASK034: while selected, register this instance's editor overlays
+  // (selection wireframe + TransformControls gizmo) so a PNG export can
+  // synchronously hide them before rendering the capture (see
+  // canvasBridge.setOverlaysVisible). Unregister on deselect/unmount.
+  useEffect(() => {
+    if (!selected) return;
+    const added: THREE.Object3D[] = [];
+    if (selMesh) {
+      overlayObjects.add(selMesh);
+      added.push(selMesh);
+    }
+    const controls = controlsRef.current as unknown as THREE.Object3D | null;
+    if (controls) {
+      overlayObjects.add(controls);
+      added.push(controls);
+    }
+    return () => {
+      added.forEach((o) => overlayObjects.delete(o));
+    };
+  }, [selected, groupNode, selMesh, overlayObjects]);
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
@@ -196,10 +225,14 @@ const FurnitureInstance = memo(function FurnitureInstance({ item }: { item: Furn
   };
 
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
-    if (!selected) {
-      select(item.id);
-      return;
-    }
+    // TASK034: the first press on an unselected item selects AND starts
+    // the body drag in the same gesture (previously it only selected, so
+    // the first drag orbited the camera instead of moving the item).
+    // In rotate/scale modes there is no gizmo for this item yet, so the
+    // press selects only and the gizmo handles the next gesture.
+    // Orbiting empty space is untouched: it never hits an item handler,
+    // and `setDragging(true)` below disables OrbitControls during drags.
+    if (!selected) select(item.id);
     if (transformMode !== 'translate') return;
     if (controlsRef.current?.axis) return;
     dragRef.current.planeY = item.position[1];
@@ -287,6 +320,11 @@ const FurnitureInstance = memo(function FurnitureInstance({ item }: { item: Furn
       g.position.x = x;
       g.position.z = z;
       g.position.y = Math.max(0, g.position.y);
+      // TASK034 (defence in depth): the store contract is yaw-only
+      // (rotationY). Never let a gizmo interaction leave a residual
+      // tilt on X/Z — the commit path only persists rotation.y.
+      g.rotation.x = 0;
+      g.rotation.z = 0;
     }
   };
 
@@ -324,7 +362,7 @@ const FurnitureInstance = memo(function FurnitureInstance({ item }: { item: Furn
     >
       <FurnitureModel type={item.type} color={item.color} />
       {selected && (
-        <mesh position={[0, selBox[1] / 2 - 0.02 / item.scale, 0]}>
+        <mesh ref={setSelMesh} position={[0, selBox[1] / 2 - 0.02 / item.scale, 0]}>
           <boxGeometry args={selBox} />
           <meshBasicMaterial color="#a8503c" wireframe transparent opacity={0.55} />
         </mesh>
@@ -350,10 +388,15 @@ const FurnitureInstance = memo(function FurnitureInstance({ item }: { item: Furn
           // scalar (onObjectChange/buildPatchFromGroup read g.scale.x and
           // setScalar it). Previously Y/Z handles were visible but dead:
           // they changed scale.y/scale.z, which the scalar read discarded.
-          // translate: X+Z (floor plane) · rotate: all · scale: X only.
-          showX
+          // Rotation is yaw-only in the data contract (scalar rotationY),
+          // so rotate mode exposes ONLY the Y ring (TASK034): the X/Z
+          // rings would tilt the object around axes the store cannot
+          // represent, and the commit path discards them — dead handles
+          // that visually tip the item and then snap it back.
+          // translate: X+Z (floor plane) · rotate: Y only · scale: X only.
+          showX={transformMode !== 'rotate'}
           showY={transformMode === 'rotate'}
-          showZ={transformMode !== 'scale'}
+          showZ={transformMode === 'translate'}
           size={1.05}
           translationSnap={0.05}
           rotationSnap={Math.PI / 12}
@@ -380,6 +423,55 @@ function SelectedToolbar() {
   const label = FURNITURE[item.type].label;
   const rotateBy = (deg: number) =>
     updateItem(item.id, { rotationY: item.rotationY + (deg * Math.PI) / 180 });
+
+  // TASK034: duplicateItem offsets the copy by (+0.35, +0.35) and then
+  // clamps it back inside the room — at a corner the copy lands exactly
+  // on the source. The store is out of scope for this task, so the 3D
+  // toolbar fixes the overlap here: if the copy clamped onto the source
+  // cell, nudge it to the first candidate cell (inward-first) whose
+  // clamped position actually differs. Tiny rooms where every candidate
+  // clamps onto the source are left overlapping (no legal cell exists).
+  // NOTE: the Inspector's duplicate button still uses the raw store
+  // action; aligning it needs the store/Inspector follow-up.
+  const duplicateSelected = () => {
+    const source = item;
+    duplicateItem(source.id);
+    const state = useRoomoraStore.getState();
+    const copy = state.project.furniture.find((f) => f.id === state.selectedId);
+    if (!copy || copy.id === source.id) return;
+    // Compare with a 1 cm tolerance: the copy's clamped position and
+    // the source's can differ by float dust (e.g. 1.755 vs 1.75 from
+    // different clamp paths) while still being the same cell.
+    const EPS = 0.01;
+    const sameCell =
+      Math.abs(copy.position[0] - source.position[0]) <= EPS &&
+      Math.abs(copy.position[2] - source.position[2]) <= EPS;
+    if (!sameCell) return;
+    const def = FURNITURE[copy.type];
+    const dirX = copy.position[0] > 0 ? -1 : 1;
+    const dirZ = copy.position[2] > 0 ? -1 : 1;
+    const candidates: [number, number][] = [
+      [dirX * 0.35, dirZ * 0.35],
+      [dirX * 0.35, 0],
+      [0, dirZ * 0.35],
+      [-dirX * 0.35, dirZ * 0.35],
+      [dirX * 0.35, -dirZ * 0.35],
+    ];
+    for (const [dx, dz] of candidates) {
+      const [x, z] = clampXZ(
+        copy.position[0] + dx,
+        copy.position[2] + dz,
+        def.size,
+        copy.scale,
+        copy.rotationY,
+        state.project.dimensions,
+      );
+      if (Math.abs(x - source.position[0]) > EPS || Math.abs(z - source.position[2]) > EPS) {
+        updateItem(copy.id, { position: [x, copy.position[1], z] });
+        return;
+      }
+    }
+  };
 
   const btn =
     'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-inkWarm transition hover:bg-surface-muted';
@@ -408,7 +500,7 @@ function SelectedToolbar() {
       <button type="button" className={btn} onClick={() => rotateBy(15)} title="چرخش ۱۵ درجه">
         <RotateCw size={15} />
       </button>
-      <button type="button" className={btn} onClick={() => duplicateItem(item.id)} title="تکثیر">
+        <button type="button" className={btn} onClick={duplicateSelected} title="تکثیر">
         <Copy size={15} /> تکثیر
       </button>
       <button
@@ -494,6 +586,21 @@ function ViewportControls({
 export function SceneCanvas() {
   const select = useRoomoraStore((s) => s.select);
   const [wallVisibility, setWallVisibility] = useState<WallVisibilityMode>('open');
+  // TASK034: registry of editor-only scene objects (selection boxes and
+  // gizmos, registered by FurnitureInstance while selected). PNG export
+  // hides them synchronously around the capture via the bridge.
+  const overlayObjectsRef = useRef<Set<THREE.Object3D>>(new Set());
+
+  useEffect(() => {
+    canvasBridge.setOverlaysVisible = (visible) => {
+      overlayObjectsRef.current.forEach((o) => {
+        o.visible = visible;
+      });
+    };
+    return () => {
+      canvasBridge.setOverlaysVisible = null;
+    };
+  }, []);
 
   // The bridge registration (onCreated below) must not outlive this canvas:
   // on unmount (e.g. switching to schematic) clear it so export honestly
@@ -502,6 +609,7 @@ export function SceneCanvas() {
     () => () => {
       canvasBridge.renderer = null;
       canvasBridge.renderFrame = null;
+      canvasBridge.setOverlaysVisible = null;
     },
     [],
   );
@@ -528,7 +636,7 @@ export function SceneCanvas() {
             <meshStandardMaterial color="#1c2434" roughness={1} />
           </mesh>
           <RoomShellConnected wallVisibility={wallVisibility} />
-          <FurnitureLayerConnected />
+          <FurnitureLayerConnected overlayObjects={overlayObjectsRef.current} />
         </Suspense>
         <CameraControls />
         <CameraBridge />

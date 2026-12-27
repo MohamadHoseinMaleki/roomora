@@ -10,6 +10,9 @@ import type * as THREE from 'three';
  *  2. temporarily render at a higher pixel ratio for 1x/2x/3x output,
  *     restoring the exact previous pixel ratio/size afterwards and
  *     re-rendering so the on-screen canvas is never left blank or stale.
+ *  3. (TASK034) hide editor overlays (selection box / gizmo) around the
+ *     capture — via the optional `setOverlaysVisible` registration — and
+ *     restore them afterwards on every path, so exports are clean renders.
  * The canvas is created with preserveDrawingBuffer, so toBlob is safe.
  * Registration is cleared on SceneCanvas unmount — a null renderer means
  * "no live 3D viewport" (e.g. schematic mode) and export must refuse.
@@ -19,10 +22,20 @@ export const canvasBridge: {
   resetView: (() => void) | null;
   /** Synchronously render the current scene/camera (latest state). */
   renderFrame: (() => void) | null;
+  /**
+   * TASK034: hide/restore editor overlays (selection box, gizmo) around a
+   * capture so exported PNGs are clean renders of the scene, not of the
+   * editing chrome. Optional on purpose: captures without an overlay
+   * registration still succeed (existing fakes/tests), they just may
+   * include overlays. Implementations must toggle synchronously — the
+   * hide happens immediately before the forced latest-frame render.
+   */
+  setOverlaysVisible: ((visible: boolean) => void) | null;
 } = {
   renderer: null,
   resetView: null,
   renderFrame: null,
+  setOverlaysVisible: null,
 };
 
 /** Capture scale relative to the current drawing-buffer resolution. */
@@ -72,6 +85,7 @@ export async function exportCanvasPNG(
 ): Promise<boolean> {
   const renderer = canvasBridge.renderer;
   const renderFrame = canvasBridge.renderFrame;
+  const setOverlaysVisible = canvasBridge.setOverlaysVisible;
   // Both halves of the registration are mandatory: without renderFrame we
   // cannot guarantee the captured frame includes the latest scene state.
   if (!renderer || !renderFrame) return false;
@@ -110,6 +124,7 @@ export async function exportCanvasPNG(
     renderFrame();
   };
 
+  let overlaysHidden = false;
   try {
     if (scaled) {
       let targetPixelRatio = originalPixelRatio * effectiveScale;
@@ -124,6 +139,13 @@ export async function exportCanvasPNG(
       renderer.setPixelRatio(targetPixelRatio);
       renderer.setSize(cssWidth, cssHeight, false);
     }
+    // TASK034: hide editor overlays (selection box / gizmo) BEFORE the
+    // forced latest-frame render, so the captured PNG is a clean scene
+    // render. Restored in `finally` on every path (success or failure).
+    if (setOverlaysVisible) {
+      setOverlaysVisible(false);
+      overlaysHidden = true;
+    }
     // Guarantee the captured frame includes the latest scene state.
     renderLatest();
     const blob = await canvasToBlob(canvas);
@@ -133,6 +155,13 @@ export async function exportCanvasPNG(
   } catch {
     return false;
   } finally {
+    if (overlaysHidden) {
+      try {
+        setOverlaysVisible?.(true);
+      } catch {
+        // Overlay restore must never mask the capture outcome.
+      }
+    }
     if (scaled) {
       try {
         renderer.setPixelRatio(originalPixelRatio);
