@@ -4,6 +4,7 @@ import { uid } from '@/lib/utils';
 import { createDefaultProject } from '../defaults';
 import { normalizeProject } from '../validation';
 import {
+  clearPendingProjectSave,
   getProjectStorageAdapter,
   reportStorageStatus,
   saveStoredProject,
@@ -42,6 +43,14 @@ import {
 //    v2 → v2 backup → v1 migration source → default project.
 //  - A future schema version (>2) is refused READ-ONLY: fallback state is
 //    used in memory, saves are rejected, and the stored bytes are untouched.
+//  - (Task 033) Write-then-commit: every operation builds the next library
+//    state and only replaces the in-memory cache after `writeLibrary`
+//    succeeds — a failed write changes nothing (no phantom entries), and
+//    the real result is returned to the caller. Cross-tab MVP guard: the
+//    last read/written primary bytes are fingerprinted; if another tab
+//    changed them (detected at write time or via the `storage` event)
+//    saves are refused with a visible StorageStatus error until reload —
+//    never a silent whole-library overwrite. No auto-merge in the MVP.
 //  - The library is never empty: deleting the last project is refused, and
 //    deleting the active project activates the most recently updated rest.
 // Status reporting shares the single StorageStatus surface from
@@ -142,12 +151,56 @@ const MIGRATION_UNVERIFIED_ERROR =
  */
 let pendingCorruptionNotice = false;
 
+// --- cross-tab change detection (Task 033, MVP) --------------------------------
+// The exact primary payload bytes this tab last read or successfully wrote.
+// `writeLibrary` re-reads the primary before overwriting; if the bytes differ,
+// another tab changed the library underneath us and the write is refused
+// (no silent whole-library overwrite of the newer data). A `storage` event
+// raises the same conflict immediately so the header/modal can warn even
+// before the next save attempt. Recovery is a reload (fresh boot re-reads
+// storage) — deliberately no auto-merge in the MVP.
+let lastKnownLibraryRaw: string | null = null;
+let externalConflict = false;
+let storageHandler: ((e: StorageEvent) => void) | null = null;
+
+const EXTERNAL_CONFLICT_ERROR =
+  'پروژه‌ها در تب دیگری تغییر کرده‌اند؛ برای جلوگیری از بازنویسی اطلاعات جدید، ذخیره متوقف شد. صفحه را تازه‌سازی کنید.';
+
+/** True after another tab changed the library: saves stay refused until reload. */
+export function hasExternalLibraryConflict(): boolean {
+  return externalConflict;
+}
+
+function markExternalConflict(): void {
+  if (externalConflict) return;
+  externalConflict = true;
+  reportError(
+    new RoomoraError('storage-external-change', 'تغییر خارجی در داده کتابخانه پروژه‌ها تشخیص داده شد.'),
+    'library-external-change',
+  );
+  reportStorageStatus({ lastError: EXTERNAL_CONFLICT_ERROR });
+}
+
+function attachStorageListener(): void {
+  if (storageHandler || typeof window === 'undefined') return;
+  storageHandler = (e: StorageEvent) => {
+    if (e.key === LIBRARY_KEY) markExternalConflict();
+  };
+  window.addEventListener('storage', storageHandler);
+}
+
 /** Test seam: forget cached state (simulates an app restart). */
 export function resetLibraryCache(): void {
   cache = null;
   readOnlyFutureVersion = false;
   migrationUnverified = false;
   pendingCorruptionNotice = false;
+  lastKnownLibraryRaw = null;
+  externalConflict = false;
+  if (storageHandler && typeof window !== 'undefined') {
+    window.removeEventListener('storage', storageHandler);
+  }
+  storageHandler = null;
 }
 
 // --- (de)serialisation ---------------------------------------------------------
@@ -268,6 +321,10 @@ function writeLibrary(state: ProjectLibraryState): boolean {
     reportStorageStatus({ lastError: MIGRATION_UNVERIFIED_ERROR });
     return false;
   }
+  if (externalConflict) {
+    reportStorageStatus({ lastError: EXTERNAL_CONFLICT_ERROR });
+    return false;
+  }
   try {
     const previousRead = readKey(LIBRARY_KEY);
     if (!previousRead.ok) {
@@ -277,6 +334,13 @@ function writeLibrary(state: ProjectLibraryState): boolean {
       return false;
     }
     const previous = previousRead.value;
+    // Cross-tab guard (Task 033): if the stored bytes are no longer the ones
+    // this tab last read/wrote, another tab changed the library — refuse to
+    // overwrite the newer data with our stale whole-library snapshot.
+    if (lastKnownLibraryRaw !== null && previous !== lastKnownLibraryRaw) {
+      markExternalConflict();
+      return false;
+    }
     if (previous !== null && isTrustworthyLibraryPayload(previous)) {
       try {
         libraryAdapter.set(LIBRARY_BACKUP_KEY, previous);
@@ -299,7 +363,9 @@ function writeLibrary(state: ProjectLibraryState): boolean {
         return false;
       }
     }
-    libraryAdapter.set(LIBRARY_KEY, serializeLibrary(state));
+    const payload = serializeLibrary(state);
+    libraryAdapter.set(LIBRARY_KEY, payload);
+    lastKnownLibraryRaw = payload;
     reportStorageStatus({
       lastSavedAt: Date.now(),
       lastError: null,
@@ -434,6 +500,7 @@ function loadFromBackup(): ProjectLibraryState | null {
  * schema version flips the module to read-only (see header policy).
  */
 export function loadLibrary(): ProjectLibraryState {
+  attachStorageListener();
   if (cache) return cache;
 
   const defaultState = (): ProjectLibraryState => {
@@ -453,6 +520,9 @@ export function loadLibrary(): ProjectLibraryState {
     return finishLoad(defaultState());
   }
   const raw = primaryRead.value;
+  // Remember exactly what is stored at boot: any later divergence means an
+  // external (other-tab) write — see writeLibrary's cross-tab guard.
+  lastKnownLibraryRaw = raw;
   if (raw !== null) {
     try {
       const state = tryParseState(raw);
@@ -533,6 +603,10 @@ export function getProjectSummaries(): ProjectSummary[] {
  * previous library content is preserved, never overwritten.
  */
 export function saveActiveProject(project: DesignProject): boolean {
+  if (externalConflict) {
+    reportStorageStatus({ lastError: EXTERNAL_CONFLICT_ERROR });
+    return false;
+  }
   const state = loadLibrary();
   const next: ProjectLibraryState = {
     activeProjectId: project.id,
@@ -540,16 +614,27 @@ export function saveActiveProject(project: DesignProject): boolean {
       ? state.projects.map((p) => (p.id === project.id ? project : p))
       : [...state.projects, project],
   };
-  cache = next;
+  // Task 033 (H1): the cache commits ONLY after a successful write, so a
+  // failed save can never leave cache ahead of durable storage (phantom
+  // projects/summaries that a reload would silently revert).
   if (migrationUnverified) {
     // Safe path: persist through the proven v1 envelope writer and keep the
     // migration notice visible. The next boot retries migration from the
     // (now latest) v1 snapshot.
     const ok = saveStoredProject(project);
-    if (ok) reportStorageStatus({ lastError: MIGRATION_UNVERIFIED_ERROR });
+    if (ok) {
+      cache = next;
+      clearPendingProjectSave();
+      reportStorageStatus({ lastError: MIGRATION_UNVERIFIED_ERROR });
+    }
     return ok;
   }
-  return writeLibrary(next);
+  const ok = writeLibrary(next);
+  if (ok) {
+    cache = next;
+    clearPendingProjectSave();
+  }
+  return ok;
 }
 
 // --- library operations (module level; store/UI wiring lands in Commit B) --------
@@ -561,25 +646,34 @@ function replaceEntry(state: ProjectLibraryState, project: DesignProject): Proje
   };
 }
 
-/** Create a new project from the default template (decision D2) and activate it. */
-export function createLibraryProject(): DesignProject {
+/**
+ * Create a new project from the default template (decision D2) and activate
+ * it. Returns null when the write fails — cache and storage then stay
+ * exactly as they were (Task 033: no phantom entries).
+ */
+export function createLibraryProject(): DesignProject | null {
   const state = loadLibrary();
   const project = createDefaultProject();
-  cache = {
+  const next: ProjectLibraryState = {
     projects: [...state.projects, project],
     activeProjectId: project.id,
   };
-  writeLibrary(cache);
+  if (!writeLibrary(next)) return null;
+  cache = next;
   return project;
 }
 
-/** Switch the active project. Returns null when the id is unknown. */
+/**
+ * Switch the active project. Returns null when the id is unknown OR when
+ * persisting the switch failed (active id in cache/storage then unchanged).
+ */
 export function openLibraryProject(id: string): DesignProject | null {
   const state = loadLibrary();
   const target = state.projects.find((p) => p.id === id);
   if (!target) return null;
-  cache = { projects: state.projects, activeProjectId: id };
-  writeLibrary(cache);
+  const next: ProjectLibraryState = { projects: state.projects, activeProjectId: id };
+  if (!writeLibrary(next)) return null;
+  cache = next;
   return target;
 }
 
@@ -610,8 +704,12 @@ export function duplicateLibraryProject(id: string): DesignProject | null {
       position: [item.position[0], item.position[1], item.position[2]] as DesignProject['furniture'][number]['position'],
     })),
   };
-  cache = { activeProjectId: state.activeProjectId, projects: [...state.projects, copy] };
-  writeLibrary(cache);
+  const next: ProjectLibraryState = {
+    activeProjectId: state.activeProjectId,
+    projects: [...state.projects, copy],
+  };
+  if (!writeLibrary(next)) return null;
+  cache = next;
   return copy;
 }
 
@@ -622,8 +720,10 @@ export function renameLibraryProject(id: string, name: string): boolean {
   const state = loadLibrary();
   const existing = state.projects.find((p) => p.id === id);
   if (!existing) return false;
-  cache = replaceEntry(state, { ...existing, name: trimmed, updatedAt: Date.now() });
-  return writeLibrary(cache);
+  const next = replaceEntry(state, { ...existing, name: trimmed, updatedAt: Date.now() });
+  if (!writeLibrary(next)) return false;
+  cache = next;
+  return true;
 }
 
 /**
@@ -641,6 +741,8 @@ export function deleteLibraryProject(id: string): boolean {
     const mostRecent = remaining.reduce((a, b) => (b.updatedAt > a.updatedAt ? b : a));
     activeProjectId = mostRecent.id;
   }
-  cache = { projects: remaining, activeProjectId };
-  return writeLibrary(cache);
+  const next: ProjectLibraryState = { projects: remaining, activeProjectId };
+  if (!writeLibrary(next)) return false;
+  cache = next;
+  return true;
 }

@@ -254,9 +254,12 @@ export interface RoomoraStore {
 
   // multi-project library (S6 Commit B — additive; delegates to
   // src/store/persistence/projectLibrary. `project` above always holds the
-  // ACTIVE library entry; these actions switch/create/copy/remove entries)
-  openProject: (id: string) => void;
-  createProject: () => void;
+  // ACTIVE library entry; these actions switch/create/copy/remove entries.
+  // Task 033: open/create now return whether the change was durably
+  // persisted — false means nothing changed (cache, store and storage are
+  // all untouched) and the failure is reported via StorageStatus.)
+  openProject: (id: string) => boolean;
+  createProject: () => boolean;
   duplicateProject: (id: string) => boolean;
   deleteProject: (id: string) => boolean;
   renameProject: (id: string, name: string) => boolean;

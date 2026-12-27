@@ -10,12 +10,14 @@ import {
   duplicateLibraryProject,
   getLibraryState,
   getProjectSummaries,
+  hasExternalLibraryConflict,
   loadActiveProject,
   loadLibrary,
   openLibraryProject,
   renameLibraryProject,
   resetLibraryCache,
   saveActiveProject,
+  serializeLibrary,
   setLibraryStorageAdapter,
   unwrapLibrary,
   type LibraryStorageAdapter,
@@ -196,10 +198,11 @@ describe('multi-project independence', () => {
   it('creates new projects from the default template and activates them', () => {
     seedV2([makeProject({ id: 'only', name: 'تکی' })], 'only');
     const created = createLibraryProject();
-    expect(created.name).toBe('پذیرایی رومورا');
+    expect(created).not.toBeNull();
+    expect(created!.name).toBe('پذیرایی رومورا');
     const state = getLibraryState();
     expect(state.projects).toHaveLength(2);
-    expect(state.activeProjectId).toBe(created.id);
+    expect(state.activeProjectId).toBe(created!.id);
   });
 });
 
@@ -551,5 +554,113 @@ describe('read-error hardening (read failure ≠ absent)', () => {
     expect(saveActiveProject({ ...active, name: 'تلاش ذخیره' })).toBe(false);
     expect(flaky.map.get(LIBRARY_KEY)).toBe(unreadablePrimary);
     expect(flaky.map.get(LIBRARY_BACKUP_KEY)).toBe(backupRaw);
+  });
+});
+
+// Task 033 (H1) — write-then-commit: a failed write must leave cache and
+// durable storage exactly as they were, and report failure honestly.
+describe('write-failure consistency (Task 033)', () => {
+  function installFailingWrites(): void {
+    setLibraryStorageAdapter({
+      persistent: false,
+      get: (k) => lib.map.get(k) ?? null,
+      set: () => {
+        throw new Error('QuotaExceededError (simulated)');
+      },
+      remove: (k) => {
+        lib.map.delete(k);
+      },
+      keys: () => [...lib.map.keys()],
+    });
+  }
+
+  it('create/duplicate/open/rename/delete/save all leave cache + storage untouched when writes fail', () => {
+    seedV2(
+      [makeProject({ id: 'a', name: 'الف' }), makeProject({ id: 'b', name: 'ب' })],
+      'a',
+    );
+    loadLibrary();
+    const rawBefore = lib.get(LIBRARY_KEY);
+    const cacheBefore = getLibraryState();
+
+    installFailingWrites();
+
+    expect(createLibraryProject()).toBeNull();
+    expect(duplicateLibraryProject('a')).toBeNull();
+    expect(openLibraryProject('b')).toBeNull();
+    expect(renameLibraryProject('b', 'نام تازه')).toBe(false);
+    expect(deleteLibraryProject('b')).toBe(false);
+    expect(saveActiveProject({ ...cacheBefore.projects[0], name: 'ویرایش' })).toBe(false);
+
+    // Cache and durable storage are exactly as before every failed op:
+    // no phantom project, no lost entry, no premature switch or rename.
+    const cacheAfter = getLibraryState();
+    expect(cacheAfter.activeProjectId).toBe(cacheBefore.activeProjectId);
+    expect(cacheAfter.projects.map((p) => [p.id, p.name])).toEqual(
+      cacheBefore.projects.map((p) => [p.id, p.name]),
+    );
+    expect(lib.get(LIBRARY_KEY)).toBe(rawBefore);
+    // ...and the failure is visible in StorageStatus, not silent.
+    expect(getStorageStatus().lastError).toBeTruthy();
+  });
+});
+
+// Task 033 (C1, MVP) — another tab's write must never be silently overwritten
+// by this tab's stale whole-library snapshot.
+describe('cross-tab conflict guard (Task 033)', () => {
+  it('refuses to overwrite an external write, keeps the newer bytes, and recovers on reload', () => {
+    seedV2([makeProject({ id: 'a', name: 'الف' })], 'a');
+    const mine = loadActiveProject(); // this tab's boot: cache + fingerprint
+
+    // Tab B (simulated via the shared backing storage) saves a newer library:
+    const rawB = serializeLibrary({
+      projects: [makeProject({ id: 'b', name: 'ب' }), makeProject({ id: 'a', name: 'الف جدید' })],
+      activeProjectId: 'b',
+    });
+    lib.set(LIBRARY_KEY, rawB);
+
+    // This tab's save is refused; tab B's bytes stay byte-identical.
+    expect(saveActiveProject({ ...mine, name: 'ویرایش تب الف' })).toBe(false);
+    expect(lib.get(LIBRARY_KEY)).toBe(rawB);
+    expect(hasExternalLibraryConflict()).toBe(true);
+    expect(getStorageStatus().lastError).toContain('تب دیگری');
+
+    // Library ops are refused too (no phantom create over the conflict):
+    expect(createLibraryProject()).toBeNull();
+    expect(lib.get(LIBRARY_KEY)).toBe(rawB);
+
+    // Cache still holds this tab's snapshot — nothing merged silently:
+    expect(getLibraryState().projects.map((p) => p.id)).toEqual(['a']);
+
+    // Reload recovery: a fresh boot adopts tab B's library intact.
+    resetLibraryCache();
+    const loaded = loadLibrary();
+    expect(loaded.activeProjectId).toBe('b');
+    expect(loaded.projects.map((p) => p.id)).toEqual(['b', 'a']);
+    expect(loaded.projects.find((p) => p.id === 'a')?.name).toBe('الف جدید');
+  });
+
+  it('raises the conflict from a storage event before any save attempt', () => {
+    // This file runs in the node environment (no window): install a minimal
+    // EventTarget as `window` for this test only — the listener attaches to
+    // it exactly as it would to a real browser window.
+    const fakeWindow = new EventTarget();
+    (globalThis as unknown as { window?: unknown }).window = fakeWindow;
+    try {
+      seedV2([makeProject({ id: 'a', name: 'الف' })], 'a');
+      loadActiveProject();
+
+      const ev = new Event('storage');
+      Object.assign(ev, { key: LIBRARY_KEY });
+      fakeWindow.dispatchEvent(ev);
+
+      expect(hasExternalLibraryConflict()).toBe(true);
+      expect(getStorageStatus().lastError).toContain('تب دیگری');
+      const mine = loadActiveProject();
+      expect(saveActiveProject({ ...mine, name: 'تلاش' })).toBe(false);
+    } finally {
+      resetLibraryCache();
+      delete (globalThis as unknown as { window?: unknown }).window;
+    }
   });
 });
