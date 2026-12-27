@@ -424,57 +424,13 @@ function SelectedToolbar() {
   const rotateBy = (deg: number) =>
     updateItem(item.id, { rotationY: item.rotationY + (deg * Math.PI) / 180 });
 
-  // TASK034: duplicateItem offsets the copy by (+0.35, +0.35) and then
-  // clamps it back inside the room — at a corner the copy lands exactly
-  // on the source. The store is out of scope for this task, so the 3D
-  // toolbar fixes the overlap here: if the copy clamped onto the source
-  // cell, nudge it to the first candidate cell (inward-first) whose
-  // clamped position actually differs. Tiny rooms where every candidate
-  // clamps onto the source are left overlapping (no legal cell exists).
-  // NOTE: the Inspector's duplicate button still uses the raw store
-  // action; aligning it needs the store/Inspector follow-up.
-  const duplicateSelected = () => {
-    const source = item;
-    duplicateItem(source.id);
-    const state = useRoomoraStore.getState();
-    const copy = state.project.furniture.find((f) => f.id === state.selectedId);
-    if (!copy || copy.id === source.id) return;
-    // Compare with a 1 cm tolerance: the copy's clamped position and
-    // the source's can differ by float dust (e.g. 1.755 vs 1.75 from
-    // different clamp paths) while still being the same cell.
-    const EPS = 0.01;
-    const sameCell =
-      Math.abs(copy.position[0] - source.position[0]) <= EPS &&
-      Math.abs(copy.position[2] - source.position[2]) <= EPS;
-    if (!sameCell) return;
-    const def = FURNITURE[copy.type];
-    const dirX = copy.position[0] > 0 ? -1 : 1;
-    const dirZ = copy.position[2] > 0 ? -1 : 1;
-    const candidates: [number, number][] = [
-      [dirX * 0.35, dirZ * 0.35],
-      [dirX * 0.35, 0],
-      [0, dirZ * 0.35],
-      [-dirX * 0.35, dirZ * 0.35],
-      [dirX * 0.35, -dirZ * 0.35],
-    ];
-    for (const [dx, dz] of candidates) {
-      const [x, z] = clampXZ(
-        copy.position[0] + dx,
-        copy.position[2] + dz,
-        def.size,
-        copy.scale,
-        copy.rotationY,
-        state.project.dimensions,
-      );
-      if (Math.abs(x - source.position[0]) > EPS || Math.abs(z - source.position[2]) > EPS) {
-        updateItem(copy.id, { position: [x, copy.position[1], z] });
-        return;
-      }
-    }
-  };
+  // TASK037 (C): corner-safe duplicate placement now lives in the store's
+  // duplicateItem (shared with the Inspector path) — this toolbar just
+  // calls the canonical action, superseding TASK034's toolbar-local fix.
+  const duplicateSelected = () => duplicateItem(item.id);
 
   const btn =
-    'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-inkWarm transition hover:bg-surface-muted';
+    'flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-inkWarm transition hover:bg-surface-muted';
   const active = 'bg-accent/90 text-white hover:bg-accent';
 
   return (
@@ -483,33 +439,34 @@ function SelectedToolbar() {
       className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-line bg-surface/90 px-2.5 py-2 shadow-warm-md backdrop-blur"
     >
       <span className="px-1.5 text-xs font-semibold text-accent">{label}</span>
-      <span className="mx-1 h-5 w-px bg-line" />
-      <button type="button" className={`${btn} ${mode === 'translate' ? active : ''}`} onClick={() => setMode('translate')} title="جابه‌جایی">
-        <Move size={15} /> جابه‌جایی
+      <span className="mx-1 h-5 w-px shrink-0 bg-line" />
+      <button type="button" className={`${btn} ${mode === 'translate' ? active : ''}`} onClick={() => setMode('translate')} title="جابه‌جایی" aria-label="جابه‌جایی">
+        <Move size={15} /> <span className="hidden sm:inline">جابه‌جایی</span>
       </button>
-      <button type="button" className={`${btn} ${mode === 'rotate' ? active : ''}`} onClick={() => setMode('rotate')} title="چرخش">
-        <RefreshCw size={15} /> چرخش
+      <button type="button" className={`${btn} ${mode === 'rotate' ? active : ''}`} onClick={() => setMode('rotate')} title="چرخش" aria-label="چرخش">
+        <RefreshCw size={15} /> <span className="hidden sm:inline">چرخش</span>
       </button>
-      <button type="button" className={`${btn} ${mode === 'scale' ? active : ''}`} onClick={() => setMode('scale')} title="تغییر اندازه">
-        <Scaling size={15} /> اندازه
+      <button type="button" className={`${btn} ${mode === 'scale' ? active : ''}`} onClick={() => setMode('scale')} title="تغییر اندازه" aria-label="اندازه">
+        <Scaling size={15} /> <span className="hidden sm:inline">اندازه</span>
       </button>
-      <span className="mx-1 h-5 w-px bg-line" />
-      <button type="button" className={btn} onClick={() => rotateBy(-15)} title="چرخش ۱۵ درجه خلاف جهت عقربه‌ها">
+      <span className="mx-1 h-5 w-px shrink-0 bg-line" />
+      <button type="button" className={btn} onClick={() => rotateBy(-15)} title="چرخش ۱۵ درجه خلاف جهت عقربه‌ها" aria-label="چرخش ۱۵ درجه خلاف جهت عقربه‌ها">
         <RotateCcw size={15} />
       </button>
-      <button type="button" className={btn} onClick={() => rotateBy(15)} title="چرخش ۱۵ درجه">
+      <button type="button" className={btn} onClick={() => rotateBy(15)} title="چرخش ۱۵ درجه" aria-label="چرخش ۱۵ درجه">
         <RotateCw size={15} />
       </button>
-        <button type="button" className={btn} onClick={duplicateSelected} title="تکثیر">
-        <Copy size={15} /> تکثیر
+        <button type="button" className={btn} onClick={duplicateSelected} title="تکثیر" aria-label="تکثیر">
+        <Copy size={15} /> <span className="hidden sm:inline">تکثیر</span>
       </button>
       <button
         type="button"
         className={`${btn} text-danger hover:bg-danger-soft`}
         onClick={() => removeItem(item.id)}
         title="حذف"
+        aria-label="حذف"
       >
-        <Trash2 size={15} /> حذف
+        <Trash2 size={15} /> <span className="hidden sm:inline">حذف</span>
       </button>
     </div>
   );

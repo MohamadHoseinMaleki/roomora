@@ -56,6 +56,53 @@ describe('useRoomoraStore (public contract)', () => {
     expect(store.getState().project.furniture.some((f) => f.id === id)).toBe(false);
   });
 
+  // TASK037 (C) — duplicate placement is shared store logic (Inspector +
+  // 3D toolbar): open-space keeps the classic (+0.35, +0.35) offset, and
+  // at a room corner the copy must land on a DISTINCT clamped cell
+  // instead of stacking exactly on the source.
+  it('duplicateItem offsets the copy diagonally in open space', () => {
+    store.getState().addFurniture('armchair');
+    const id = store.getState().selectedId!;
+    store.getState().updateItem(id, { position: [0, 0, 0] });
+    store.getState().duplicateItem(id);
+    const s = store.getState();
+    const copy = s.project.furniture.find((f) => f.id === s.selectedId)!;
+    expect(copy.id).not.toBe(id);
+    expect(copy.position[0]).toBeCloseTo(0.35, 5);
+    expect(copy.position[2]).toBeCloseTo(0.35, 5);
+  });
+
+  it('duplicateItem at a room corner lands on a distinct inside cell', () => {
+    store.getState().addFurniture('sofa');
+    const id = store.getState().selectedId!;
+    store.getState().updateItem(id, { position: [999, 0, 999] });
+    const srcPos = [...store.getState().project.furniture.find((f) => f.id === id)!.position];
+    store.getState().duplicateItem(id);
+    const s = store.getState();
+    const copy = s.project.furniture.find((f) => f.id === s.selectedId)!;
+    expect(copy.id).not.toBe(id);
+    expect(
+      Math.abs(copy.position[0] - srcPos[0]) > 0.01 || Math.abs(copy.position[2] - srcPos[2]) > 0.01,
+    ).toBe(true);
+    expect(Math.abs(copy.position[0])).toBeLessThanOrEqual(s.project.dimensions.width / 2);
+    expect(Math.abs(copy.position[2])).toBeLessThanOrEqual(s.project.dimensions.depth / 2);
+  });
+
+  it('duplicateItem at a rotated corner also lands distinctly', () => {
+    store.getState().addFurniture('sofa');
+    const id = store.getState().selectedId!;
+    store.getState().updateItem(id, { position: [999, 0, 999], rotationY: Math.PI / 4 });
+    const srcPos = [...store.getState().project.furniture.find((f) => f.id === id)!.position];
+    store.getState().duplicateItem(id);
+    const s = store.getState();
+    const copy = s.project.furniture.find((f) => f.id === s.selectedId)!;
+    expect(
+      Math.abs(copy.position[0] - srcPos[0]) > 0.01 || Math.abs(copy.position[2] - srcPos[2]) > 0.01,
+    ).toBe(true);
+    expect(Math.abs(copy.position[0])).toBeLessThanOrEqual(s.project.dimensions.width / 2);
+    expect(Math.abs(copy.position[2])).toBeLessThanOrEqual(s.project.dimensions.depth / 2);
+  });
+
   it('loadProject survives garbage input with a valid fallback project', () => {
     store.getState().loadProject(null as unknown as DesignProject);
     const s = store.getState();

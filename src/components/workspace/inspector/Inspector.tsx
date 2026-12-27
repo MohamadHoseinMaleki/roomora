@@ -21,7 +21,8 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp, Copy, RotateCw, Trash2, X } from 'lucide-react';
 import { useRoomoraStore } from '@/store/useRoomoraStore';
 import { useSelectedItem } from '@/store/selectors';
-import { rotatedHalfExtents } from '@/store/slices/furnitureSlice';
+import { itemPositionRange } from '@/scene/roomBounds';
+import { assetCatalogEntry } from '@/data/assetCatalogAdapter';
 import type { FurnitureItem } from '@/shared/contracts';
 import { FURNITURE, FURNITURE_CATEGORIES } from '@/data/furniture';
 import { FURNITURE_ICONS } from '@/components/panels/FurniturePanel';
@@ -62,11 +63,22 @@ export function Inspector({ onDeleteItem }: InspectorProps) {
   const categoryLabel = FURNITURE_CATEGORIES.find((c) => c.id === def.category)?.label ?? def.category;
   const rotation360 = ((shell.rotationDeg % 360) + 360) % 360;
 
-  // Match the exact engine/store clamp bounds (rotatedHalfExtents) so sliders
-  // never have a dead zone at the ends.
-  const [hx, hz] = rotatedHalfExtents(def.size, item.scale, item.rotationY);
-  const maxX = Math.max(0, dims.width / 2 - hx);
-  const maxZ = Math.max(0, dims.depth / 2 - hz);
+  // TASK037 (B): bind the position sliders to the shared itemPositionRange
+  // contract (TASK034) — the exact store clamp bounds for this item at its
+  // current scale/rotation inside the current room (TASK036 dimensions).
+  // Recomputed on every render, so scale/rotation/room-size changes always
+  // move the slider bounds with them; no selectable value can be rejected
+  // or dead-zoned by the store clamp.
+  const range = itemPositionRange(def.size, item.scale, item.rotationY, dims);
+
+  // TASK037 (E): the GLB path only tints materials named in the catalog's
+  // tintMaterials (see FurnitureModel) — GLB types declaring none (tv,
+  // floorLamp, plant) cannot be tinted there, so the color control is
+  // disabled for them. Tintable GLBs and procedural models keep the
+  // previous behavior.
+  const catalogEntry = assetCatalogEntry(item.type);
+  const tintDisabled =
+    catalogEntry?.model.kind === 'gltf' && !(catalogEntry.model.tintMaterials?.length);
 
   const rotateTo = (deg: number) =>
     updateItem(item.id, shellEditToPatch(item, { rotationDeg: normalizeDeg(deg) }));
@@ -150,21 +162,21 @@ export function Inspector({ onDeleteItem }: InspectorProps) {
           <GroupTitle>موقعیت</GroupTitle>
           <Slider
             label="موقعیت افقی (چپ/راست)"
-            value={Math.min(maxX, Math.max(-maxX, item.position[0]))}
+            value={Math.min(range.maxX, Math.max(range.minX, item.position[0]))}
             valueLabel={`${faNum(item.position[0], 2)} متر`}
-            min={maxX > 0 ? -maxX : -0.01}
-            max={maxX > 0 ? maxX : 0.01}
+            min={range.minX}
+            max={range.maxX}
             step={0.05}
-            onChange={(v) => updateItem(item.id, shellEditToPatch(item, { x: maxX > 0 ? v : 0 }))}
+            onChange={(v) => updateItem(item.id, shellEditToPatch(item, { x: v }))}
           />
           <Slider
             label="موقعیت عمقی (جلو/عقب)"
-            value={Math.min(maxZ, Math.max(-maxZ, item.position[2]))}
+            value={Math.min(range.maxZ, Math.max(range.minZ, item.position[2]))}
             valueLabel={`${faNum(item.position[2], 2)} متر`}
-            min={maxZ > 0 ? -maxZ : -0.01}
-            max={maxZ > 0 ? maxZ : 0.01}
+            min={range.minZ}
+            max={range.maxZ}
             step={0.05}
-            onChange={(v) => updateItem(item.id, shellEditToPatch(item, { z: maxZ > 0 ? v : 0 }))}
+            onChange={(v) => updateItem(item.id, shellEditToPatch(item, { z: v }))}
           />
         </div>
 
@@ -218,20 +230,21 @@ export function Inspector({ onDeleteItem }: InspectorProps) {
           <GroupTitle>رنگ و پوشش</GroupTitle>
           <div className="flex items-center justify-between gap-2">
             <label
-              className="relative h-9 w-14 overflow-hidden rounded-lg border border-line"
-              title="انتخاب رنگ"
+              className={`relative h-9 w-14 overflow-hidden rounded-lg border border-line ${tintDisabled ? 'opacity-50' : ''}`}
+              title={tintDisabled ? 'رنگ این مدل سه‌بعدی ثابت است' : 'انتخاب رنگ'}
               style={{ backgroundColor: displayColor(shell) }}
             >
               <input
                 type="color"
                 value={displayColor(shell)}
                 aria-label="انتخاب رنگ جزء"
+                disabled={tintDisabled}
                 onChange={(e) => updateItem(item.id, { color: e.target.value })}
-                className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                className={`absolute inset-0 h-full w-full opacity-0 ${tintDisabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
               />
             </label>
             <span className="text-xs text-inkWarm-secondary">
-              {item.color ? 'رنگ سفارشی' : 'رنگ پیش‌فرض کاتالوگ'}
+              {tintDisabled ? 'رنگ این مدل ثابت است' : item.color ? 'رنگ سفارشی' : 'رنگ پیش‌فرض کاتالوگ'}
             </span>
             {item.color && (
               <button

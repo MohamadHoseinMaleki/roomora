@@ -33,6 +33,7 @@ import {
 } from '@/store/persistence/projectStorage';
 import {
   getProjectSummaries,
+  hasExternalLibraryConflict,
   saveActiveProject,
   type ProjectSummary,
 } from '@/store/persistence/projectLibrary';
@@ -68,6 +69,10 @@ export function ProjectsModal({ open, onClose }: ProjectsModalProps) {
 
   const summaries = getProjectSummaries();
   const isOnlyProject = summaries.length <= 1;
+  // TASK037 (A): cross-tab conflict (TASK033) — re-read on every render;
+  // storage-status notifications re-render this modal, so the banner below
+  // appears as soon as another tab writes.
+  const externalConflict = hasExternalLibraryConflict();
 
   const handleSaveNow = () => {
     const ok = saveActiveProject(project);
@@ -101,8 +106,12 @@ export function ProjectsModal({ open, onClose }: ProjectsModalProps) {
       const collides = getProjectSummaries().some((s) => s.id === result.project.id);
       const imported = collides ? { ...result.project, id: uid() } : result.project;
       loadProject(imported);
-      saveActiveProject(useRoomoraStore.getState().project);
+      const saved = saveActiveProject(useRoomoraStore.getState().project);
       bump();
+      if (!saved) {
+        showFlash('error', 'پروژه وارد شد اما ذخیره آن انجام نشد؛ پیام خطای ذخیره‌سازی را بررسی کنید.');
+        return;
+      }
       showFlash(
         'success',
         result.warnings.length > 0
@@ -115,13 +124,22 @@ export function ProjectsModal({ open, onClose }: ProjectsModalProps) {
     }
   };
 
+  // TASK037 (A): honor the real persistence result (TASK033 booleans) —
+  // on failure the modal STAYS OPEN with the storage error visible instead
+  // of closing as if the switch/create had succeeded.
   const handleCreate = () => {
-    createProject();
+    if (!createProject()) {
+      showFlash('error', 'ساخت پروژه انجام نشد؛ پیام خطای ذخیره‌سازی را بررسی کنید.');
+      return;
+    }
     onClose();
   };
 
   const handleOpen = (id: string) => {
-    openProject(id);
+    if (!openProject(id)) {
+      showFlash('error', 'باز کردن پروژه انجام نشد؛ پیام خطای ذخیره‌سازی را بررسی کنید.');
+      return;
+    }
     onClose();
   };
 
@@ -172,6 +190,20 @@ export function ProjectsModal({ open, onClose }: ProjectsModalProps) {
         size="md"
       >
         <div className="space-y-4">
+          {/* Cross-tab conflict (TASK037 A): persistent, non-dismissible
+              while active — saves are refused until reload re-reads the
+              newer library written by the other tab. */}
+          {externalConflict && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-danger-soft px-3 py-2.5 text-xs leading-5 text-danger">
+              <span className="flex min-w-0 items-center gap-2">
+                <AlertTriangle size={16} className="shrink-0" />
+                پروژه‌ها در تب دیگری تغییر کرده‌اند؛ ذخیره روی نسخه قدیمی متوقف شده است. برای ادامه با آخرین داده‌ها، صفحه را تازه‌سازی کنید.
+              </span>
+              <Button variant="primary" size="sm" onClick={() => window.location.reload()}>
+                بارگذاری مجدد
+              </Button>
+            </div>
+          )}
           {/* Autosave status (canonical persistence) */}
           {storageStatus.persistent ? (
             <div className="flex items-center gap-2 rounded-xl bg-success-soft px-3 py-2.5 text-xs text-success">

@@ -122,16 +122,53 @@ export const createFurnitureSlice: Slice<
   duplicateItem: (id) => {
     const src = get().project.furniture.find((it) => it.id === id);
     if (!src) return;
-    const copy: FurnitureItem = {
-      ...src,
-      id: uid(),
-      position: [src.position[0] + 0.35, src.position[1], src.position[2] + 0.35],
-    };
+    const dims = get().project.dimensions;
+    // TASK037 (C): shared placement for BOTH duplicate paths (Inspector +
+    // 3D toolbar). The historical (+0.35, +0.35) offset clamps back onto
+    // the source at room corners; try offsets inward-first (preserving
+    // the classic diagonal first), then wider steps, and take the first
+    // whose clamped centre actually differs from the source. When no
+    // legal distinct cell exists (tiny room / oversized item) the clamped
+    // (+0.35, +0.35) copy is kept, as before.
+    const dirX = src.position[0] > 0 ? -1 : 1;
+    const dirZ = src.position[2] > 0 ? -1 : 1;
+    const offsets: [number, number][] = [
+      [0.35, 0.35],
+      [dirX * 0.35, dirZ * 0.35],
+      [dirX * 0.35, 0],
+      [0, dirZ * 0.35],
+      [-dirX * 0.35, dirZ * 0.35],
+      [dirX * 0.35, -dirZ * 0.35],
+      [dirX * 0.7, dirZ * 0.7],
+      [dirX * 0.7, 0],
+      [0, dirZ * 0.7],
+      [dirX * 1.05, dirZ * 1.05],
+    ];
+    const placed = (dx: number, dz: number): FurnitureItem =>
+      clampItemInside(
+        {
+          ...src,
+          id: uid(),
+          position: [src.position[0] + dx, src.position[1], src.position[2] + dz],
+        },
+        dims,
+      );
+    let copy = placed(0.35, 0.35);
+    for (const [dx, dz] of offsets) {
+      const candidate = placed(dx, dz);
+      if (
+        Math.abs(candidate.position[0] - src.position[0]) > 0.01 ||
+        Math.abs(candidate.position[2] - src.position[2]) > 0.01
+      ) {
+        copy = candidate;
+        break;
+      }
+    }
     set((s) => ({
       selectedId: copy.id,
       project: touch({
         ...s.project,
-        furniture: [...s.project.furniture, clampItemInside(copy, s.project.dimensions)],
+        furniture: [...s.project.furniture, copy],
       }),
     }));
   },
