@@ -63,9 +63,9 @@ describe('mohUiAdapter — furniture round-trip', () => {
     expect(shell.rotationDeg).toBeCloseTo(60);
     expect(shell.scale).toBe(1.5);
     expect(shell.color).toBe('#123456');
-    // sofa catalog size [2.1, 0.85, 0.95] × scale 1.5
-    expect(shell.footprint.width).toBeCloseTo(3.15);
-    expect(shell.footprint.depth).toBeCloseTo(1.425);
+    // sofa catalog size [1.811, 0.85, 0.758] × scale 1.5 (TASK036 bbox-harmonised)
+    expect(shell.footprint.width).toBeCloseTo(2.7165);
+    expect(shell.footprint.depth).toBeCloseTo(1.137);
   });
 
   it('round-trips shell -> canonical exactly (position, rotation, scale, color)', () => {
