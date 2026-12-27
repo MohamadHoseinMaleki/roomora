@@ -17,9 +17,12 @@
 // supports: catalog label/category/size display for every type, the
 // wardrobe CC BY 4.0 credit, and the shared position/rotation/scale/color
 // fields every FurnitureItem carries. No fake fields.
-import { Copy, Trash2, X } from 'lucide-react';
+import { useState } from 'react';
+import { ChevronDown, ChevronUp, Copy, RotateCw, Trash2, X } from 'lucide-react';
 import { useRoomoraStore } from '@/store/useRoomoraStore';
 import { useSelectedItem } from '@/store/selectors';
+import { rotatedHalfExtents } from '@/store/slices/furnitureSlice';
+import type { FurnitureItem } from '@/shared/contracts';
 import { FURNITURE, FURNITURE_CATEGORIES } from '@/data/furniture';
 import { FURNITURE_ICONS } from '@/components/panels/FurniturePanel';
 import { Button, IconButton, Slider } from '@/components/ui';
@@ -36,13 +39,21 @@ function GroupTitle({ children }: { children: string }) {
   return <h4 className="mb-2 text-xs font-bold text-inkWarm">{children}</h4>;
 }
 
-export function Inspector() {
+export interface InspectorProps {
+  /** Optional shell-level delete handler (supports simple undo-delete toast). */
+  onDeleteItem?: (item: FurnitureItem) => void;
+}
+
+export function Inspector({ onDeleteItem }: InspectorProps) {
   const item = useSelectedItem();
   const dims = useRoomoraStore((s) => s.project.dimensions);
   const select = useRoomoraStore((s) => s.select);
   const updateItem = useRoomoraStore((s) => s.updateItem);
   const duplicateItem = useRoomoraStore((s) => s.duplicateItem);
   const removeItem = useRoomoraStore((s) => s.removeItem);
+  // On mobile (< sm) start collapsed as a compact bottom-sheet peek bar so the
+  // 3D scene and gizmo remain visible; users tap to expand full controls.
+  const [mobileExpanded, setMobileExpanded] = useState(false);
 
   if (!item) return null;
 
@@ -51,56 +62,113 @@ export function Inspector() {
   const categoryLabel = FURNITURE_CATEGORIES.find((c) => c.id === def.category)?.label ?? def.category;
   const rotation360 = ((shell.rotationDeg % 360) + 360) % 360;
 
+  // Match the exact engine/store clamp bounds (rotatedHalfExtents) so sliders
+  // never have a dead zone at the ends.
+  const [hx, hz] = rotatedHalfExtents(def.size, item.scale, item.rotationY);
+  const maxX = Math.max(0, dims.width / 2 - hx);
+  const maxZ = Math.max(0, dims.depth / 2 - hz);
+
   const rotateTo = (deg: number) =>
     updateItem(item.id, shellEditToPatch(item, { rotationDeg: normalizeDeg(deg) }));
+
+  const handleDelete = () => {
+    if (onDeleteItem) onDeleteItem(item);
+    else removeItem(item.id);
+  };
 
   return (
     <section
       role="region"
       aria-label="مشخصات شیء انتخاب‌شده"
-      className="animate-fade-up max-h-[52vh] w-full overflow-y-auto scroll-thin rounded-2xl border border-line bg-white p-4 shadow-warm-md sm:max-h-[72vh]"
+      className={[
+        'animate-fade-up flex w-full flex-col rounded-2xl border border-line bg-white shadow-warm-md',
+        mobileExpanded ? 'max-h-[46vh] sm:max-h-[72vh]' : 'sm:max-h-[72vh]',
+      ].join(' ')}
     >
-      {/* Header: identity + selection status (visible ⇒ something selected) */}
-      <div className="mb-3 flex items-start gap-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
+      {/* Header: identity + compact mobile bottom-sheet toggle & quick actions */}
+      <div
+        className={[
+          'flex shrink-0 items-center gap-2 px-3 py-2.5 sm:items-start sm:gap-2.5 sm:p-4 sm:pb-3',
+          mobileExpanded ? 'border-b border-line sm:border-b-0' : 'sm:border-b-0',
+        ].join(' ')}
+      >
+        <span className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent">
           {FURNITURE_ICONS[item.type]}
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-sm font-bold text-inkWarm">{def.label}</h3>
-          <p className="mt-0.5 text-[11px] text-inkWarm-secondary">
+          <h3 className="truncate text-xs sm:text-sm font-bold text-inkWarm">{def.label}</h3>
+          <p className="mt-0.5 truncate text-[10px] sm:text-[11px] text-inkWarm-secondary">
             {categoryLabel} · ابعاد {faNum(def.size[0], 1)}×{faNum(def.size[2], 1)} متر
           </p>
         </div>
+
+        {/* Mobile-only compact peek actions + expand/collapse toggle */}
+        <div className="flex shrink-0 items-center gap-1 sm:hidden">
+          {!mobileExpanded && (
+            <>
+              <IconButton
+                label="چرخش ۴۵ درجه"
+                size="sm"
+                onClick={() => rotateTo(shell.rotationDeg + 45)}
+              >
+                <RotateCw className="h-3.5 w-3.5" />
+              </IconButton>
+              <IconButton
+                label="حذف شیء"
+                size="sm"
+                variant="danger"
+                onClick={handleDelete}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </IconButton>
+            </>
+          )}
+          <IconButton
+            label={mobileExpanded ? 'جمع کردن مشخصات' : 'باز کردن مشخصات'}
+            size="sm"
+            aria-expanded={mobileExpanded}
+            onClick={() => setMobileExpanded((v) => !v)}
+          >
+            {mobileExpanded ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+          </IconButton>
+        </div>
+
         <IconButton label="لغو انتخاب" size="sm" onClick={() => select(null)}>
           <X className="h-4 w-4" />
         </IconButton>
       </div>
 
-      <div className="space-y-4">
-        {/* Position (canonical ranges; store clamps exact footprint) */}
+      {/* Expandable body: collapsed by default on mobile (< sm), always shown on sm+ */}
+      <div
+        className={[
+          'min-h-0 flex-1 overflow-y-auto scroll-thin space-y-4 px-3.5 pb-3 pt-3 sm:block sm:px-4 sm:pb-4 sm:pt-0',
+          mobileExpanded ? 'block' : 'hidden',
+        ].join(' ')}
+      >
+        {/* Position (synced with exact store/engine clamp bounds) */}
         <div>
           <GroupTitle>موقعیت</GroupTitle>
           <Slider
             label="موقعیت افقی (چپ/راست)"
-            value={item.position[0]}
+            value={Math.min(maxX, Math.max(-maxX, item.position[0]))}
             valueLabel={`${faNum(item.position[0], 2)} متر`}
-            min={-dims.width / 2 + 0.3}
-            max={dims.width / 2 - 0.3}
+            min={maxX > 0 ? -maxX : -0.01}
+            max={maxX > 0 ? maxX : 0.01}
             step={0.05}
-            onChange={(v) => updateItem(item.id, shellEditToPatch(item, { x: v }))}
+            onChange={(v) => updateItem(item.id, shellEditToPatch(item, { x: maxX > 0 ? v : 0 }))}
           />
           <Slider
             label="موقعیت عمقی (جلو/عقب)"
-            value={item.position[2]}
+            value={Math.min(maxZ, Math.max(-maxZ, item.position[2]))}
             valueLabel={`${faNum(item.position[2], 2)} متر`}
-            min={-dims.depth / 2 + 0.3}
-            max={dims.depth / 2 - 0.3}
+            min={maxZ > 0 ? -maxZ : -0.01}
+            max={maxZ > 0 ? maxZ : 0.01}
             step={0.05}
-            onChange={(v) => updateItem(item.id, shellEditToPatch(item, { z: v }))}
+            onChange={(v) => updateItem(item.id, shellEditToPatch(item, { z: maxZ > 0 ? v : 0 }))}
           />
         </div>
 
-        {/* Rotation: precise slider + quick chips (agent-4 card pattern) */}
+        {/* Rotation: precise slider + quick chips (bidi-safe LTR labels) */}
         <div>
           <GroupTitle>چرخش</GroupTitle>
           <Slider
@@ -114,7 +182,7 @@ export function Inspector() {
           />
           <div className="mt-1 flex gap-1.5">
             {[
-              { label: '‎−۱۵°', apply: () => rotateTo(shell.rotationDeg - 15) },
+              { label: '−۱۵°', apply: () => rotateTo(shell.rotationDeg - 15) },
               { label: '+۱۵°', apply: () => rotateTo(shell.rotationDeg + 15) },
               { label: '+۴۵°', apply: () => rotateTo(shell.rotationDeg + 45) },
               { label: '۹۰°', apply: () => rotateTo(90) },
@@ -125,7 +193,7 @@ export function Inspector() {
                 onClick={chip.apply}
                 className="flex-1 rounded-lg bg-surface-subtle px-2 py-1.5 text-[11px] font-semibold text-inkWarm-secondary transition hover:bg-accent-soft hover:text-accent"
               >
-                {chip.label}
+                <span dir="ltr">{chip.label}</span>
               </button>
             ))}
           </div>
@@ -181,28 +249,33 @@ export function Inspector() {
             </div>
           )}
         </div>
+      </div>
 
-        {/* Actions */}
-        <div className="flex gap-2 pt-1">
-          <Button
-            variant="secondary"
-            size="sm"
-            fullWidth
-            iconStart={<Copy size={14} />}
-            onClick={() => duplicateItem(item.id)}
-          >
-            تکثیر
-          </Button>
-          <Button
-            variant="danger"
-            size="sm"
-            fullWidth
-            iconStart={<Trash2 size={14} />}
-            onClick={() => removeItem(item.id)}
-          >
-            حذف
-          </Button>
-        </div>
+      {/* Actions: pinned footer on mobile (no overlap over scrolled content) */}
+      <div
+        className={[
+          'shrink-0 gap-2 border-t border-line/70 bg-white px-3.5 py-2.5 rounded-b-2xl sm:flex sm:border-t-0 sm:bg-transparent sm:px-4 sm:pb-4 sm:pt-0',
+          mobileExpanded ? 'flex' : 'hidden',
+        ].join(' ')}
+      >
+        <Button
+          variant="secondary"
+          size="sm"
+          fullWidth
+          iconStart={<Copy size={14} />}
+          onClick={() => duplicateItem(item.id)}
+        >
+          تکثیر
+        </Button>
+        <Button
+          variant="danger"
+          size="sm"
+          fullWidth
+          iconStart={<Trash2 size={14} />}
+          onClick={handleDelete}
+        >
+          حذف
+        </Button>
       </div>
     </section>
   );

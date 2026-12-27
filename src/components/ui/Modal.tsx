@@ -23,6 +23,11 @@ const sizeClasses = {
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+// Module-level stack of currently open modal tokens so nested modals
+// (e.g. ConfirmDialog inside ProjectsModal) only handle Escape and Tab
+// focus-trapping for the topmost dialog.
+const openModalStack: symbol[] = [];
+
 export function Modal({
   open,
   onClose,
@@ -34,23 +39,33 @@ export function Modal({
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
   const restoreFocusRef = useRef<Element | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
+    const token = Symbol('modal');
+    openModalStack.push(token);
+
     // Remember where focus was so it can be restored on close (a11y).
     restoreFocusRef.current = document.activeElement;
     const panel = panelRef.current;
-    // Move focus into the dialog: first focusable control, else the panel.
+    // Move focus into the dialog once on open: first focusable control, else the panel.
     const focusables = panel?.querySelectorAll<HTMLElement>(FOCUSABLE);
     (focusables?.[0] ?? panel)?.focus();
 
     const handleKey = (e: KeyboardEvent) => {
+      // Ignore keyboard events when another modal is stacked on top.
+      if (openModalStack[openModalStack.length - 1] !== token) return;
+
       if (e.key === 'Escape') {
-        onClose();
+        if (e.defaultPrevented) return;
+        e.preventDefault();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab' && panel) {
-        // Simple focus trap: keep Tab cycling inside the dialog.
+        // Simple focus trap: keep Tab cycling inside the topmost dialog.
         const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
           (el) => !el.hasAttribute('disabled'),
         );
@@ -69,12 +84,14 @@ export function Modal({
     window.addEventListener('keydown', handleKey);
     return () => {
       window.removeEventListener('keydown', handleKey);
+      const idx = openModalStack.lastIndexOf(token);
+      if (idx !== -1) openModalStack.splice(idx, 1);
       const target = restoreFocusRef.current;
       if (target instanceof HTMLElement && document.contains(target)) {
         target.focus();
       }
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

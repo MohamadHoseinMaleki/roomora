@@ -6,6 +6,10 @@ export interface ToastMessage {
   tone: 'success' | 'info' | 'warning' | 'danger';
   title: string;
   description?: string;
+  action?: {
+    label: string;
+    onClick: () => void;
+  };
 }
 
 export interface ToastContainerProps {
@@ -63,6 +67,15 @@ export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {
                 <p className="mt-0.5 text-[11px] text-inkWarm-secondary leading-relaxed">
                   {toast.description}
                 </p>
+              )}
+              {toast.action && (
+                <button
+                  type="button"
+                  onClick={toast.action.onClick}
+                  className="mt-2 inline-flex items-center rounded-md border border-accent-border bg-accent-soft px-2.5 py-1 text-[11px] font-bold text-accent transition hover:bg-accent hover:text-white"
+                >
+                  {toast.action.label}
+                </button>
               )}
             </div>
             <button

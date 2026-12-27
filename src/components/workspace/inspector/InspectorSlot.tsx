@@ -18,18 +18,20 @@ import { Inspector } from './Inspector';
 export interface InspectorSlotProps {
   /** Lift the card above the 3D gizmo toolbar zone (3D mode only). */
   raised?: boolean;
+  /** Optional shell-level delete handler (e.g. for undo-delete toast). */
+  onDeleteItem?: (item: import('@/shared/contracts').FurnitureItem) => void;
 }
 
-export function InspectorSlot({ raised = false }: InspectorSlotProps) {
+export function InspectorSlot({ raised = false, onDeleteItem }: InspectorSlotProps) {
   return (
     <div
       className={[
-        'pointer-events-none absolute inset-x-3 z-20 sm:inset-x-auto sm:left-4 sm:w-[320px]',
-        raised ? 'bottom-[76px]' : 'bottom-3 sm:bottom-4',
+        'pointer-events-none absolute inset-x-2 sm:inset-x-auto sm:left-4 sm:w-[320px] z-30',
+        raised ? 'bottom-[68px] sm:bottom-[76px]' : 'bottom-2 sm:bottom-4',
       ].join(' ')}
     >
       <div className="pointer-events-auto">
-        <Inspector />
+        <Inspector onDeleteItem={onDeleteItem} />
       </div>
     </div>
   );

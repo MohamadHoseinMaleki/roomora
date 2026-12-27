@@ -13,6 +13,7 @@ import {
   normalizeDeg,
   shellEditToPatch,
 } from '@/integration/mohUiAdapter';
+import type { FurnitureItem } from '@/shared/contracts';
 import { CanonicalSceneViewport } from '@/integration/engineSceneAdapter';
 import { faNum } from '@/lib/utils';
 import { SchematicRoomPreview } from './SchematicRoomPreview';
@@ -21,9 +22,10 @@ import { InspectorSlot } from './inspector/InspectorSlot';
 export interface ViewportHostProps {
   mode: ShellViewportMode;
   onModeChange: (mode: ShellViewportMode) => void;
+  onDeleteItem?: (item: FurnitureItem) => void;
 }
 
-export function ViewportHost({ mode, onModeChange }: ViewportHostProps) {
+export function ViewportHost({ mode, onModeChange, onDeleteItem }: ViewportHostProps) {
   const project = useRoomoraStore((s) => s.project);
   const selectedId = useRoomoraStore((s) => s.selectedId);
   const select = useRoomoraStore((s) => s.select);
@@ -49,43 +51,42 @@ export function ViewportHost({ mode, onModeChange }: ViewportHostProps) {
       className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-canvas"
       aria-label="محیط پیش‌نمایش فضا"
     >
-      {/* Floating top HUD inside viewport */}
-      <div className="pointer-events-none absolute inset-x-3.5 top-3.5 z-10 flex flex-wrap items-center justify-between gap-2">
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-line bg-surface/95 px-3 py-1.5 shadow-warm-sm backdrop-blur-sm">
+      {/* Non-overlapping docked viewport sub-header bar (keeps 2D/3D switcher
+          and mode pill fully separated from SceneCanvas's internal HUDs) */}
+      <div className="z-20 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line/80 bg-surface/95 px-3 py-2 backdrop-blur-sm sm:px-3.5">
+        <div className="flex min-w-0 items-center gap-2 rounded-full border border-line bg-surface-subtle/80 px-2.5 py-1">
           <span className="h-2 w-2 shrink-0 rounded-full bg-success" aria-hidden="true" />
-          <span className="text-[11px] font-semibold text-inkWarm">
+          <span className="truncate text-[11px] font-semibold text-inkWarm">
             {vm.editorMode === 'bathroom' ? 'حالت حمام و سرویس' : 'چیدمان فضا'}
           </span>
           <span className="text-line-strong">·</span>
-          <span className="tabular-nums text-[11px] text-inkWarm-secondary">
+          <span className="tabular-nums whitespace-nowrap text-[11px] text-inkWarm-secondary">
             {faNum(vm.area, 1)} مترمربع
           </span>
           <span className="hidden text-line-strong sm:inline">·</span>
-          <span className="hidden tabular-nums text-[11px] text-inkWarm-muted sm:inline">
+          <span className="hidden tabular-nums whitespace-nowrap text-[11px] text-inkWarm-muted sm:inline">
             ارتفاع {faNum(vm.dimensions.height, 1)} متر
           </span>
         </div>
 
-        <div className="pointer-events-auto">
-          <SegmentedControl<ShellViewportMode>
-            ariaLabel="تغییر حالت پیش‌نمایش"
-            value={mode}
-            onChange={onModeChange}
-            options={[
-              { value: 'schematic', label: 'نمای شماتیک', icon: <Layers className="h-3.5 w-3.5" /> },
-              { value: 'scene3d', label: 'سه‌بعدی زنده', icon: <Box className="h-3.5 w-3.5" /> },
-            ]}
-          />
-        </div>
+        <SegmentedControl<ShellViewportMode>
+          ariaLabel="تغییر حالت پیش‌نمایش"
+          value={mode}
+          onChange={onModeChange}
+          options={[
+            { value: 'schematic', label: 'نمای شماتیک', icon: <Layers className="h-3.5 w-3.5" /> },
+            { value: 'scene3d', label: 'سه‌بعدی زنده', icon: <Box className="h-3.5 w-3.5" /> },
+          ]}
+        />
       </div>
 
       {mode === 'scene3d' ? (
-        <div className="relative h-full w-full">
+        <div className="relative min-h-0 flex-1 w-full overflow-hidden">
           <CanonicalSceneViewport />
-          <InspectorSlot raised />
+          <InspectorSlot raised onDeleteItem={onDeleteItem} />
         </div>
       ) : (
-        <div className="relative h-full w-full bg-surface-subtle/60 p-3 pt-16 sm:p-4 sm:pt-16">
+        <div className="relative min-h-0 flex-1 w-full overflow-hidden bg-surface-subtle/60 p-3 sm:p-4">
           <SchematicRoomPreview
             dimensions={vm.dimensions}
             wallColor={project.wall.color}
@@ -98,7 +99,7 @@ export function ViewportHost({ mode, onModeChange }: ViewportHostProps) {
             onMove={moveItem}
             onRotate={rotateItem}
           />
-          <InspectorSlot />
+          <InspectorSlot onDeleteItem={onDeleteItem} />
         </div>
       )}
     </main>

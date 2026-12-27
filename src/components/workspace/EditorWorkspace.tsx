@@ -11,11 +11,14 @@
 // arrows nudge the selection, R rotates +45°, Delete removes — each mapped
 // to a real canonical action. Moh's undo/redo shortcuts are omitted because
 // the canonical store has no history (documented in TASK-019-REPORT).
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { useRoomoraStore } from '@/store/useRoomoraStore';
+import { getStorageStatus } from '@/store/persistence/projectStorage';
 import { saveActiveProject } from '@/store/persistence/projectLibrary';
-import { IconButton } from '@/components/ui';
+import type { FurnitureItem } from '@/shared/contracts';
+import { FURNITURE } from '@/data/furniture';
+import { IconButton, ToastContainer, type ToastMessage } from '@/components/ui';
 import type { EditorTabId, ShellViewportMode } from '@/integration/mohUiAdapter';
 import { buildShellViewModel, normalizeDeg, shellEditToPatch } from '@/integration/mohUiAdapter';
 import { useEngineConnected } from '@/integration/useEngineConnected';
@@ -74,6 +77,7 @@ export function EditorWorkspace() {
   const selectedId = useRoomoraStore((s) => s.selectedId);
   const updateItem = useRoomoraStore((s) => s.updateItem);
   const removeItem = useRoomoraStore((s) => s.removeItem);
+  const loadProject = useRoomoraStore((s) => s.loadProject);
   const select = useRoomoraStore((s) => s.select);
   const resetProject = useRoomoraStore((s) => s.resetProject);
   const engineConnected = useEngineConnected();
@@ -85,7 +89,73 @@ export function EditorWorkspace() {
   const [exportOpen, setExportOpen] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmState | null>(null);
   const [justSaved, setJustSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const savedTimer = useRef<number | null>(null);
+  const toastTimers = useRef<Map<string, number>>(new Map());
+  const toastSeq = useRef(0);
+
+  const dismissToast = useCallback((id: string) => {
+    const timer = toastTimers.current.get(id);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      toastTimers.current.delete(id);
+    }
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const pushToast = useCallback(
+    (toast: Omit<ToastMessage, 'id'>, durationMs = 5000) => {
+      const id = `ws-toast-${++toastSeq.current}`;
+      setToasts((prev) => [...prev.slice(-2), { ...toast, id }]);
+      const timer = window.setTimeout(() => {
+        toastTimers.current.delete(id);
+        setToasts((prev) => prev.filter((t) => t.id !== id));
+      }, durationMs);
+      toastTimers.current.set(id, timer);
+      return id;
+    },
+    [],
+  );
+
+  // Simple single-item delete with 5-second restore action (no full undo history).
+  const handleDeleteWithRestore = useCallback(
+    (item: FurnitureItem) => {
+      const snapshot: FurnitureItem = {
+        ...item,
+        position: [...item.position] as [number, number, number],
+      };
+      const label = FURNITURE[item.type]?.label ?? 'شیء';
+      removeItem(item.id);
+      const toastId = pushToast(
+        {
+          tone: 'info',
+          title: `«${label}» حذف شد`,
+          description: 'برای بازگردانی سریع روی دکمه زیر بزنید.',
+          action: {
+            label: 'بازگردانی',
+            onClick: () => {
+              const current = useRoomoraStore.getState().project;
+              if (!current.furniture.some((f) => f.id === snapshot.id)) {
+                loadProject({
+                  ...current,
+                  furniture: [...current.furniture, snapshot],
+                });
+                select(snapshot.id);
+              }
+              dismissToast(toastId);
+            },
+          },
+        },
+        6000,
+      );
+    },
+    [removeItem, loadProject, select, pushToast, dismissToast],
+  );
+
+  const closeProjects = useCallback(() => setProjectsOpen(false), []);
+  const closeExport = useCallback(() => setExportOpen(false), []);
+  const closeConfirm = useCallback(() => setConfirm(null), []);
 
   const viewModel = buildShellViewModel(project, selectedId);
   const modalOpen = projectsOpen || exportOpen || confirm !== null;
@@ -104,9 +174,24 @@ export function EditorWorkspace() {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
         if (saveActiveProject(project)) {
+          setSaveError(null);
           setJustSaved(true);
           if (savedTimer.current !== null) window.clearTimeout(savedTimer.current);
           savedTimer.current = window.setTimeout(() => setJustSaved(false), 2500);
+        } else {
+          const reason =
+            getStorageStatus().lastError ??
+            'ذخیره‌سازی در حافظه مرورگر انجام نشد. برای جلوگیری از از دست رفتن کار، خروجی JSON بگیرید.';
+          setJustSaved(false);
+          setSaveError(reason);
+          pushToast(
+            {
+              tone: 'danger',
+              title: 'خطا در ذخیره پروژه',
+              description: reason,
+            },
+            6000,
+          );
         }
         return;
       }
@@ -116,6 +201,8 @@ export function EditorWorkspace() {
         return;
       }
 
+      // Never hijack browser/system shortcuts (e.g. Ctrl+R / Cmd+R reload).
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (isEditable || modalOpen || !selectedId) return;
       const item = project.furniture.find((f) => f.id === selectedId);
       if (!item) return;
@@ -136,24 +223,27 @@ export function EditorWorkspace() {
         e.preventDefault();
         nudge(0, 0.15);
       } else if (e.key.toLowerCase() === 'r') {
-        const deg = normalizeDeg((item.rotationY * 180) / Math.PI + 45);
+        e.preventDefault();
+        const deg = normalizeDeg((item.rotationY * 180) / Math.PI + (e.shiftKey ? -45 : 45));
         updateItem(item.id, shellEditToPatch(item, { rotationDeg: deg }));
       } else if (e.key === 'Delete' || e.key === 'Backspace') {
         e.preventDefault();
-        removeItem(item.id);
+        handleDeleteWithRestore(item);
       }
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [project, selectedId, select, updateItem, removeItem, modalOpen]);
+  }, [project, selectedId, select, updateItem, handleDeleteWithRestore, pushToast, modalOpen]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    const timers = toastTimers.current;
+    return () => {
       if (savedTimer.current !== null) window.clearTimeout(savedTimer.current);
-    },
-    [],
-  );
+      timers.forEach((t) => window.clearTimeout(t));
+      timers.clear();
+    };
+  }, []);
 
   const requestResetDesign = () =>
     setConfirm({
@@ -217,11 +307,11 @@ export function EditorWorkspace() {
           </aside>
         </div>
 
-        {/* Tablet / Mobile Slide-over Drawer */}
+        {/* Tablet / Mobile Slide-over Drawer (absolute inside body so it always aligns below TopToolbar) */}
         {panelOpen && (
-          <div className="fixed inset-0 top-[68px] z-40 flex xl:hidden">
+          <div className="absolute inset-0 z-40 flex xl:hidden">
             <div
-              className="fixed inset-0 top-[68px] bg-[#1e1c19]/30 backdrop-blur-[1px]"
+              className="absolute inset-0 bg-[#1e1c19]/30 backdrop-blur-[1px]"
               onClick={() => setPanelOpen(false)}
               aria-hidden="true"
             />
@@ -251,7 +341,11 @@ export function EditorWorkspace() {
         )}
 
         {/* Expansive Center Viewport Integration Area */}
-        <ViewportHost mode={viewportMode} onModeChange={setViewportMode} />
+        <ViewportHost
+          mode={viewportMode}
+          onModeChange={setViewportMode}
+          onDeleteItem={handleDeleteWithRestore}
+        />
 
         {/* Selected-object Inspector: unified floating card (Task 021),
             rendered by ViewportHost via InspectorSlot in both view modes.
@@ -265,11 +359,15 @@ export function EditorWorkspace() {
         is3DConnected={engineConnected && viewportMode === 'scene3d'}
         updatedAt={project.updatedAt}
         justSaved={justSaved}
+        saveError={saveError}
       />
 
+      {/* Transient feedback & simple single-item delete restore toast */}
+      <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+
       {/* Global Editor Modals */}
-      <ProjectsModal open={projectsOpen} onClose={() => setProjectsOpen(false)} />
-      <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} />
+      <ProjectsModal open={projectsOpen} onClose={closeProjects} />
+      <ExportModal open={exportOpen} onClose={closeExport} />
       {confirm && (
         <ConfirmDialog
           open
@@ -278,7 +376,7 @@ export function EditorWorkspace() {
           confirmLabel={confirm.confirmLabel}
           danger={confirm.danger}
           onConfirm={confirm.action}
-          onClose={() => setConfirm(null)}
+          onClose={closeConfirm}
         />
       )}
     </div>

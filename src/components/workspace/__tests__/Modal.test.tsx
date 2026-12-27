@@ -92,4 +92,40 @@ describe('Modal (kit) — focus & keyboard', () => {
     expect(screen.queryByText('محتوا')).toBeNull();
     expect(document.querySelector('[role="dialog"]')).toBeNull();
   });
+
+  it('closes only the topmost modal on Escape when nested', () => {
+    const closeOuter = vi.fn();
+    const closeInner = vi.fn();
+    render(
+      <>
+        <Modal open onClose={closeOuter} title="مودال بیرونی">
+          <button type="button">بیرونی</button>
+        </Modal>
+        <Modal open onClose={closeInner} title="مودال داخلی">
+          <button type="button">داخلی</button>
+        </Modal>
+      </>,
+    );
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(closeInner).toHaveBeenCalledTimes(1);
+    expect(closeOuter).toHaveBeenCalledTimes(0);
+  });
+
+  it('does not steal focus when parent passes a new onClose callback reference', () => {
+    const { rerender } = render(
+      <Modal open onClose={() => undefined} title="تغییر نام پروژه">
+        <input aria-label="نام جدید پروژه" defaultValue="رومورا" />
+      </Modal>,
+    );
+    const input = screen.getByLabelText('نام جدید پروژه');
+    input.focus();
+    expect(document.activeElement).toBe(input);
+
+    rerender(
+      <Modal open onClose={() => undefined} title="تغییر نام پروژه">
+        <input aria-label="نام جدید پروژه" defaultValue="رومورا ۲" />
+      </Modal>,
+    );
+    expect(document.activeElement).toBe(input);
+  });
 });
