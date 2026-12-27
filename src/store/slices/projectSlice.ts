@@ -9,7 +9,9 @@ import {
   getLibraryState,
   openLibraryProject,
   renameLibraryProject,
+  saveActiveProject,
 } from '../persistence/projectLibrary';
+import { flushPendingProjectSave } from '../persistence/projectStorage';
 import { normalizeProject } from '../validation';
 import { clampItemInside } from './furnitureSlice';
 import { touch, type Slice } from './shared';
@@ -21,6 +23,9 @@ import { touch, type Slice } from './shared';
 // `state.project` as a copy of the ACTIVE library entry — so opening another
 // project never loses the previous one (it stays saved in the library), and
 // creating one is non-destructive. Whole-project operations clear selection.
+// Task 033: every library action flushes the pending debounced autosave
+// first and returns the REAL write result — false means cache, store and
+// storage were all left exactly as they were (no phantom success).
 // ---------------------------------------------------------------------------
 
 /** Copy of a library entry for the store (edits spread; furniture copied). */
@@ -66,12 +71,16 @@ export const createProjectSlice: Slice<
       };
     }),
 
-  loadProject: (project) =>
+  loadProject: (project) => {
+    // Import path: flush pending edits of the outgoing project first so
+    // they are never stranded in the debounce window (Task 033).
+    flushPendingProjectSave();
     set(() => {
       const result = normalizeProject(project, createDefaultProject());
       const base = result.ok ? result.project : createDefaultProject();
       return { selectedId: null, project: touch(base) };
-    }),
+    });
+  },
 
   resetProject: () =>
     set((s) => {
@@ -95,19 +104,28 @@ export const createProjectSlice: Slice<
   // these actions mirror its active entry into `state.project`.
 
   openProject: (id) => {
+    flushPendingProjectSave();
     const target = openLibraryProject(id);
-    if (!target) return;
+    if (!target) return false;
     set({ selectedId: null, project: activeCopy(target) });
+    return true;
   },
 
   createProject: () => {
+    flushPendingProjectSave();
     const created = createLibraryProject();
+    if (!created) return false;
     set({ selectedId: null, project: activeCopy(created) });
+    return true;
   },
 
-  duplicateProject: (id) => duplicateLibraryProject(id) !== null,
+  duplicateProject: (id) => {
+    flushPendingProjectSave();
+    return duplicateLibraryProject(id) !== null;
+  },
 
   deleteProject: (id) => {
+    flushPendingProjectSave();
     const wasActive = get().project.id === id;
     const removed = deleteLibraryProject(id);
     if (!removed) return false;
@@ -124,9 +142,16 @@ export const createProjectSlice: Slice<
     const trimmed = name.trim();
     if (!trimmed) return false;
     if (get().project.id === id) {
-      get().setName(trimmed);
+      // Persist-first (Task 033): the renamed copy goes through the library
+      // save — which also flushes every other pending edit of the active
+      // project and cancels the debounce timer. Zustand adopts the new
+      // name only when durable storage accepted it.
+      const renamed = touch({ ...get().project, name: trimmed });
+      if (!saveActiveProject(renamed)) return false;
+      set({ project: renamed });
       return true;
     }
+    flushPendingProjectSave();
     return renameLibraryProject(id, trimmed);
   },
 });

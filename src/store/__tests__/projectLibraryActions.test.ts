@@ -11,6 +11,7 @@ import {
   type LibraryStorageAdapter,
 } from '../persistence/projectLibrary';
 import {
+  clearPendingProjectSave,
   setProjectStorageAdapter,
   type ProjectStorageAdapter,
 } from '../persistence/projectStorage';
@@ -74,10 +75,20 @@ beforeEach(() => {
   lib = memoryLibraryAdapter();
   setProjectStorageAdapter(memoryV1Adapter());
   setLibraryStorageAdapter(lib);
-  seedLibrary(
-    [makeProject({ id: 'base', name: 'پروژه پایه', dimensions: { width: 4, depth: 4, height: 2.8 } })],
-    'base',
-  );
+  const baseProject = makeProject({
+    id: 'base',
+    name: 'پروژه پایه',
+    dimensions: { width: 4, depth: 4, height: 2.8 },
+  });
+  seedLibrary([baseProject], 'base');
+  // Fresh-boot simulation (Task 033): reset Zustand directly and cancel any
+  // pending autosave left by the previous test, so openProject's pre-flush
+  // can never inject the previous test's project into this seed.
+  store.setState({
+    project: { ...baseProject, furniture: [...baseProject.furniture] },
+    selectedId: null,
+  });
+  clearPendingProjectSave();
   store.getState().openProject('base');
 });
 
@@ -195,6 +206,11 @@ describe('deleteProject', () => {
       'p1',
     );
     resetLibraryCache();
+    // Fresh-boot again after reseeding (Task 033): drop the previous
+    // project's pending autosave so openProject's pre-flush cannot append
+    // it to this seed (its fresh updatedAt would win the delete below).
+    store.setState({ project: makeProject({ id: 'p1' }), selectedId: null });
+    clearPendingProjectSave();
     store.getState().openProject('p1');
     expect(store.getState().project.id).toBe('p1');
 
@@ -244,5 +260,95 @@ describe('durability + reset semantics', () => {
 
     flushSave();
     expect(getProjectSummaries()).toHaveLength(countBefore);
+  });
+});
+
+// Task 033 — storage reliability at the store seam: pending autosave is
+// flushed before switching, manual saves cancel the debounce timer, and a
+// failed write reports false without touching store/cache/storage.
+describe('storage reliability (Task 033)', () => {
+  function reseed(projects: DesignProject[], activeProjectId: string): void {
+    seedLibrary(projects, activeProjectId);
+    resetLibraryCache();
+    store.setState({ project: makeProject({ id: activeProjectId }), selectedId: null });
+    clearPendingProjectSave();
+  }
+
+  function installFailingWrites(): void {
+    setLibraryStorageAdapter({
+      persistent: false,
+      get: (k) => lib.map.get(k) ?? null,
+      set: () => {
+        throw new Error('QuotaExceededError (simulated)');
+      },
+      remove: (k) => {
+        lib.map.delete(k);
+      },
+      keys: () => [...lib.map.keys()],
+    });
+  }
+
+  it('edit then open another project before the debounce: the edit is flushed synchronously', () => {
+    vi.useFakeTimers();
+    try {
+      reseed(
+        [makeProject({ id: 'a', name: 'الف' }), makeProject({ id: 'b', name: 'ب' })],
+        'a',
+      );
+      expect(store.getState().openProject('a')).toBe(true);
+
+      store.getState().setName('ویرایش فوری'); // dirty; debounce timer armed
+      expect(store.getState().openProject('b')).toBe(true);
+
+      // Flushed by openProject itself — no timer advance needed:
+      expect(getProjectSummaries().find((x) => x.id === 'a')?.name).toBe('ویرایش فوری');
+      expect(store.getState().project.id).toBe('b');
+
+      // And no stale timer lands afterwards to corrupt either project:
+      vi.advanceTimersByTime(1000);
+      expect(getProjectSummaries().find((x) => x.id === 'a')?.name).toBe('ویرایش فوری');
+      expect(getProjectSummaries().find((x) => x.id === 'b')?.name).toBe('ب');
+      expect(store.getState().project.id).toBe('b');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('manual save cancels the pending debounce (no second write afterwards)', () => {
+    vi.useFakeTimers();
+    try {
+      const setSpy = vi.spyOn(lib, 'set');
+      const primaryWrites = () =>
+        setSpy.mock.calls.filter(([k]) => k === LIBRARY_KEY).length;
+
+      store.getState().setName('ذخیره دستی'); // arms the debounce timer
+      expect(saveActiveProject(store.getState().project)).toBe(true); // manual save path
+      const afterManual = primaryWrites();
+      expect(afterManual).toBeGreaterThan(0);
+
+      vi.advanceTimersByTime(1000);
+      expect(primaryWrites()).toBe(afterManual); // timer was cancelled
+      expect(getProjectSummaries().find((x) => x.id === 'base')?.name).toBe('ذخیره دستی');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('failed create returns false and leaves store + library untouched', () => {
+    installFailingWrites();
+    const beforeId = store.getState().project.id;
+
+    expect(store.getState().createProject()).toBe(false);
+    expect(store.getState().project.id).toBe(beforeId);
+    expect(getProjectSummaries()).toHaveLength(1);
+    expect(getProjectSummaries()[0]?.id).toBe('base');
+  });
+
+  it('failed active rename returns false and keeps the old name in the store', () => {
+    installFailingWrites();
+    const beforeName = store.getState().project.name;
+
+    expect(store.getState().renameProject('base', 'نام جدید')).toBe(false);
+    expect(store.getState().project.name).toBe(beforeName);
   });
 });
