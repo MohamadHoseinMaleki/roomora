@@ -209,3 +209,48 @@ describe('final QA hardening (Task 027)', () => {
     expect((URL as unknown as { createObjectURL: ReturnType<typeof vi.fn> }).createObjectURL).not.toHaveBeenCalled();
   });
 });
+
+// Task 028 (absolute cap boundary): an 8200px buffer at 1x has
+// effectiveScale ≈ 0.999, which a %-tolerance resize gate would skip —
+// the resize decision must be dimension-based so the cap is absolute.
+describe('absolute cap boundary (Task 028)', () => {
+  it('resizes an 8200x4000 buffer at 1x: capture within 8192, aspect preserved, fully restored', async () => {
+    const fake = installFake({ cssWidth: 8200, cssHeight: 4000 });
+    await expect(exportCanvasPNG('boundary.png', 1)).resolves.toBe(true);
+    const size = fake.captureSizes[0];
+    expect(size.w).toBeLessThanOrEqual(8192);
+    expect(size.h).toBeLessThanOrEqual(8192);
+    expect(size.w).toBe(8192);
+    expect(size.w).not.toBe(8200); // resize actually happened (old gate skipped it)
+    expect(fake.prHistory.length).toBeGreaterThan(1);
+    expect(size.w / size.h).toBeCloseTo(8200 / 4000, 2); // aspect preserved
+    // Original size and pixel ratio restored after export.
+    expect(fake.getPr()).toBe(1);
+    expect(fake.canvas.width).toBe(8200);
+    expect(fake.canvas.height).toBe(4000);
+  });
+
+  it('still caps an 8200x4000 buffer when 3x is requested', async () => {
+    const fake = installFake({ cssWidth: 8200, cssHeight: 4000 });
+    await expect(exportCanvasPNG('boundary.png', 3)).resolves.toBe(true);
+    const size = fake.captureSizes[0];
+    expect(size.w).toBeLessThanOrEqual(8192);
+    expect(size.h).toBeLessThanOrEqual(8192);
+    expect(size.w).toBe(8192);
+    expect(size.w / size.h).toBeCloseTo(8200 / 4000, 2);
+    expect(fake.getPr()).toBe(1);
+    expect(fake.canvas.width).toBe(8200);
+    expect(fake.canvas.height).toBe(4000);
+  });
+
+  it('restores size and pixel ratio after a failed boundary capture', async () => {
+    const fake = installFake({ cssWidth: 8200, cssHeight: 4000, blob: null });
+    await expect(exportCanvasPNG('boundary.png', 1)).resolves.toBe(false);
+    expect(fake.captureSizes[0].w).toBeLessThanOrEqual(8192); // attempt itself was capped
+    expect(fake.captureSizes[0].h).toBeLessThanOrEqual(8192);
+    expect(fake.getPr()).toBe(1);
+    expect(fake.canvas.width).toBe(8200);
+    expect(fake.canvas.height).toBe(4000);
+    expect((URL as unknown as { createObjectURL: ReturnType<typeof vi.fn> }).createObjectURL).not.toHaveBeenCalled();
+  });
+});

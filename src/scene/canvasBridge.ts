@@ -93,7 +93,18 @@ export async function exportCanvasPNG(
     MAX_CAPTURE_DIMENSION / bufferWidth,
     MAX_CAPTURE_DIMENSION / bufferHeight,
   );
-  const scaled = Math.abs(effectiveScale - 1) > 0.01;
+  // Resize decision is based on the final dimensions, not a percentage
+  // tolerance: resize whenever the requested scale changes the output
+  // size, and ALWAYS whenever the unscaled buffer would breach the cap
+  // — even by a few pixels (e.g. an 8200px buffer at 1x, where
+  // effectiveScale ≈ 0.999 would slip under any %-tolerance gate).
+  const scaledWidth = Math.round(bufferWidth * effectiveScale);
+  const scaledHeight = Math.round(bufferHeight * effectiveScale);
+  const scaled =
+    bufferWidth > MAX_CAPTURE_DIMENSION ||
+    bufferHeight > MAX_CAPTURE_DIMENSION ||
+    scaledWidth !== Math.round(bufferWidth) ||
+    scaledHeight !== Math.round(bufferHeight);
 
   const renderLatest = () => {
     renderFrame();
