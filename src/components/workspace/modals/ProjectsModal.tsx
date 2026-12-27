@@ -217,8 +217,16 @@ export function ProjectsModal({ open, onClose }: ProjectsModalProps) {
                         onFocus={(e) => e.target.select()}
                         onChange={(e) => setEditingName(e.target.value)}
                         onKeyDown={(e) => {
-                          if (e.key === 'Enter') commitRename(summary.id);
-                          if (e.key === 'Escape') setEditingId(null);
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            commitRename(summary.id);
+                          }
+                          if (e.key === 'Escape') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setEditingId(null);
+                          }
                         }}
                         aria-label="نام جدید پروژه"
                         className="min-w-0 flex-1 rounded-lg border border-line bg-white px-2.5 py-1.5 text-sm text-inkWarm outline-none focus:border-accent focus:ring-2 focus:ring-accent-soft"

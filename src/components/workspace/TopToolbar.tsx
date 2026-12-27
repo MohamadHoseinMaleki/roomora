@@ -74,9 +74,9 @@ export function TopToolbar({
   const is3D = viewportMode === 'scene3d';
 
   return (
-    <header className="z-30 flex h-[68px] shrink-0 items-center justify-between gap-3 border-b border-line bg-surface/95 px-3 backdrop-blur sm:px-4">
-      {/* Start (Right edge in RTL): panel toggle (mobile), Brand, Project Name */}
-      <div className="flex min-w-0 items-center gap-3">
+    <header className="z-30 flex shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-2 border-b border-line bg-surface/95 px-3 py-2 backdrop-blur sm:flex-nowrap sm:h-[68px] sm:gap-3 sm:px-4 sm:py-0">
+      {/* Start (Right edge in RTL): panel toggle (mobile), Brand, Project Name (desktop) */}
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <span className="xl:hidden">
           <IconButton
             label={panelOpen ? 'بستن پنل تنظیمات' : 'باز کردن پنل تنظیمات'}
@@ -87,9 +87,9 @@ export function TopToolbar({
           </IconButton>
         </span>
 
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#c85f3e] to-[#8a3f32] text-white shadow-warm-md">
-            <Armchair className="h-6 w-6" />
+        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <span className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-gradient-to-br from-[#c85f3e] to-[#8a3f32] text-white shadow-warm-md">
+            <Armchair className="h-5 w-5 sm:h-6 sm:w-6" />
           </span>
           <div className="hidden leading-tight md:block">
             <p className="text-xl font-bold text-inkWarm">
@@ -104,15 +104,15 @@ export function TopToolbar({
 
         <div className="mx-1 hidden h-8 w-px bg-line md:block" aria-hidden="true" />
 
-        <label className="flex min-w-0 items-center gap-2">
-          <span className="hidden text-xs text-inkWarm-secondary lg:inline">نام پروژه:</span>
+        <label className="hidden min-w-0 flex-1 items-center gap-2 sm:flex">
+          <span className="hidden text-xs text-inkWarm-secondary lg:inline whitespace-nowrap">نام پروژه:</span>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             aria-label="نام پروژه"
             placeholder="پروژه من"
-            className="w-36 rounded-xl border border-line bg-white px-3 py-2 text-sm font-medium text-inkWarm outline-none transition focus:border-accent focus:ring-2 focus:ring-accent-soft sm:w-44"
+            className="min-w-0 w-full max-w-[128px] rounded-xl border border-line bg-white px-2.5 py-2 text-xs sm:text-sm font-medium text-inkWarm outline-none transition focus:border-accent focus:ring-2 focus:ring-accent-soft md:max-w-[144px] lg:max-w-[176px] lg:px-3"
           />
         </label>
 
@@ -136,7 +136,7 @@ export function TopToolbar({
         </span>
       </div>
 
-      {/* Center: Room / Bathroom quick mode switch (agent4-style pill) */}
+      {/* Center: Room / Bathroom quick mode switch (desktop/tablet lg+) */}
       <div className="hidden shrink-0 items-center rounded-full border border-line bg-white p-1 lg:flex">
         <button
           type="button"
@@ -168,8 +168,8 @@ export function TopToolbar({
         </button>
       </div>
 
-      {/* End: camera reset, reset design, projects, export, inspector toggle */}
-      <div className="flex shrink-0 items-center gap-2">
+      {/* End: camera reset, reset design, projects, export */}
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={() => resetEngineView()}
@@ -192,7 +192,9 @@ export function TopToolbar({
         <button
           type="button"
           onClick={onOpenProjects}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-2 text-sm font-medium text-inkWarm-secondary transition hover:bg-surface-subtle hover:text-inkWarm"
+          aria-label="پروژه‌ها"
+          title="مدیریت پروژه‌ها"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-line bg-white px-2.5 sm:px-3 text-sm font-medium text-inkWarm-secondary transition hover:bg-surface-subtle hover:text-inkWarm"
         >
           <FolderOpen className="h-4 w-4" />
           <span className="hidden sm:inline">پروژه‌ها</span>
@@ -202,11 +204,57 @@ export function TopToolbar({
           onClick={onOpenExport}
           aria-label="خروجی تصویر"
           title="خروجی تصویر و فایل پروژه"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3.5 py-2 text-sm font-medium text-white shadow-warm-sm transition hover:bg-accent-hover"
+          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-accent px-2.5 sm:px-3.5 text-sm font-medium text-white shadow-warm-sm transition hover:bg-accent-hover"
         >
           <Download className="h-4 w-4" />
           <span className="hidden sm:inline">خروجی تصویر</span>
         </button>
+      </div>
+
+      {/* Mobile Row 2 (< sm): full-width project name + compact room/bathroom switch (no overlap at 390px) */}
+      <div className="flex w-full min-w-0 items-center gap-2 sm:hidden">
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          aria-label="نام پروژه"
+          placeholder="پروژه من"
+          className="min-w-0 flex-1 rounded-xl border border-line bg-white px-3 py-1.5 text-xs font-medium text-inkWarm outline-none transition focus:border-accent focus:ring-2 focus:ring-accent-soft"
+        />
+        <div
+          className="flex shrink-0 items-center rounded-full border border-line bg-white p-0.5"
+          role="group"
+          aria-label="تغییر حالت فضا"
+        >
+          <button
+            type="button"
+            onClick={() => handleMode('room')}
+            aria-pressed={editorMode === 'room'}
+            className={[
+              'inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium transition-all whitespace-nowrap',
+              editorMode === 'room'
+                ? 'bg-accent-soft font-bold text-accent'
+                : 'text-inkWarm-secondary',
+            ].join(' ')}
+          >
+            <LayoutGrid className="h-3 w-3" />
+            <span>اتاق</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleMode('bathroom')}
+            aria-pressed={editorMode === 'bathroom'}
+            className={[
+              'inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium transition-all whitespace-nowrap',
+              editorMode === 'bathroom'
+                ? 'bg-accent-soft font-bold text-accent'
+                : 'text-inkWarm-secondary',
+            ].join(' ')}
+          >
+            <Bath className="h-3 w-3" />
+            <span>حمام</span>
+          </button>
+        </div>
       </div>
     </header>
   );
