@@ -3,7 +3,44 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
+}
+/* Legacy spacing/radius/font vars (Task 009, kept); colours/shadows
+   live in the canonical DS v2 block below (Task 013/017). */
+:root {
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 20px;
+  --space-2xl: 24px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+  --font-family: 'Vazirmatn', Tahoma, system-ui, sans-serif;
+}
+
+
+/* Canonical DS tokens (Task 013; palette remapped Task 020 to Agent 4
+   sand/brand). Mirror of src/design-system/tokens.ts + tailwind.config.js. */
+:root {
+  --color-canvas: #f6f1e8;
+  --color-surface: #fbf8f2;
+  --color-surface-subtle: #f6f1e8;
+  --color-surface-muted: #ede3d3;
+  --color-line: #dfd0b8;
+  --color-line-strong: #d6bfa3;
+  --color-ink-warm: #1e1c19;
+  --color-ink-warm-secondary: #5a554d;
+  --color-ink-warm-muted: #847d73;
+  --color-accent: #a8503c;
+  --color-accent-hover: #8a3f32;
+  --color-accent-soft: #fdf6f1;
+  --color-accent-border: #f2cdb4;
+  --color-terra: #c85f3e;
+  --color-terra-soft: #f9e8dc;
+  --shadow-warm-panel: 0 10px 40px rgba(86, 52, 32, 0.08);
 }
 
 html,
@@ -16,8 +53,8 @@ body,
 
 body {
   font-family: 'Vazirmatn', Tahoma, system-ui, sans-serif;
-  background: #0b1220;
-  color: #e5e7eb;
+  background: #f6f1e8;
+  color: #1e1c19;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   overflow: hidden;
@@ -31,14 +68,14 @@ body {
 /* Custom slim scrollbar for panels */
 .scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+  scrollbar-color: #d6bfa3 transparent;
 }
 .scroll-thin::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
 }
 .scroll-thin::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.35);
+  background: #d6bfa3;
   border-radius: 9999px;
 }
 .scroll-thin::-webkit-scrollbar-track {
@@ -49,29 +86,30 @@ body {
 input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
+  height: 8px;
   border-radius: 9999px;
-  background: rgba(148, 163, 184, 0.25);
+  background: #ede3d3;
   outline: none;
 }
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
-  background: #fb923c;
-  border: 3px solid #0b1220;
+  background: var(--color-accent);
+  border: 3px solid #ffffff;
   cursor: pointer;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 2px 8px rgba(168, 80, 60, 0.45);
 }
 input[type='range']::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
-  background: #fb923c;
-  border: 3px solid #0b1220;
+  background: var(--color-accent);
+  border: 3px solid #ffffff;
   cursor: pointer;
+  box-shadow: 0 2px 8px rgba(168, 80, 60, 0.45);
 }
 
 /* Native color input — keep it compact and RTL safe */
@@ -94,4 +132,19 @@ input[type='color']::-webkit-color-swatch {
 canvas {
   display: block;
   touch-action: none;
+}
+
+/* Kit motion utilities (Task 018 S4 port) — used by Modal/ToastContainer */
+@keyframes roomora-fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes roomora-modal-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.animate-fade-up { animation: roomora-fade-up 0.25s ease-out both; }
+.animate-modal-in { animation: roomora-modal-in 0.2s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up, .animate-modal-in { animation: none; }
 }

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, memo, useEffect, useRef, useState } from 'react';
 import { Canvas, useThree, type ThreeEvent } from '@react-three/fiber';
 import { OrbitControls, TransformControls } from '@react-three/drei';
 import * as THREE from 'three';
@@ -6,32 +6,77 @@ import { useRoomoraStore } from '@/store/useRoomoraStore';
 import type { FurnitureItem } from '@/store/types';
 import { lightingPreset } from '@/data/presets';
 import { FURNITURE } from '@/data/furniture';
-import { RoomShell } from './RoomShell';
+import { RoomShell, type WallVisibilityMode } from './RoomShell';
 import { FurnitureModel } from './FurnitureModel';
 import { canvasBridge } from './canvasBridge';
+import { clampXZInsideRoom } from '@/store/slices/furnitureSlice';
 import { clamp, faDigits } from '@/lib/utils';
 import {
+  BrickWall,
   Copy,
   MousePointer2,
   Move,
   RefreshCw,
   RotateCcw,
   RotateCw,
+  Ruler,
   Scaling,
   Trash2,
 } from 'lucide-react';
 
-/** Registers camera reset + renderer into the bridge for header actions. */
+/** Four explicit dimension templates required by Task 010 (metres). */
+const DIMENSION_TEMPLATES = [
+  { label: '۳×۴', width: 3, depth: 4, height: 2.8 },
+  { label: '۴×۴', width: 4, depth: 4, height: 2.9 },
+  { label: '۴×۵', width: 4, depth: 5, height: 3.0 },
+  { label: '۵×۶', width: 5, depth: 6, height: 3.2 },
+] as const;
+
+const WALL_VIEW_OPTIONS: { id: WallVisibilityMode; label: string }[] = [
+  { id: 'all', label: 'همه دیوارها' },
+  { id: 'open', label: 'نمای باز' },
+  { id: 'none', label: 'بدون دیوار' },
+];
+
+// Bounds rule lives in the store slice (single source of truth); the
+// viewport reuses it for gizmo/drag clamping before committing to the store.
+const clampXZ = clampXZInsideRoom;
+
+/** Registers a dimension-aware camera reset + renderer into the bridge. */
 function CameraBridge() {
-  const controls = useThree((s) => s.controls) as unknown as { reset: () => void; saveState: () => void } | null;
+  const camera = useThree((s) => s.camera);
+  const gl = useThree((s) => s.gl);
+  const scene = useThree((s) => s.scene);
+  const controls = useThree((s) => s.controls) as unknown as {
+    target: THREE.Vector3;
+    update: () => void;
+  } | null;
+
+  // Explicit latest-frame render for PNG export (S6 Commit C): registers a
+  // closure over the live gl/scene/camera so canvasBridge can force a fresh
+  // frame of the current state immediately before capture.
+  useEffect(() => {
+    canvasBridge.renderFrame = () => {
+      gl.render(scene, camera);
+    };
+    return () => {
+      canvasBridge.renderFrame = null;
+    };
+  }, [gl, scene, camera]);
+
   useEffect(() => {
     if (!controls) return;
-    controls.saveState();
-    canvasBridge.resetView = () => controls.reset();
+    canvasBridge.resetView = () => {
+      const dims = useRoomoraStore.getState().project.dimensions;
+      const dist = Math.max(dims.width, dims.depth) * 1.05 + 3.4;
+      camera.position.set(dist * 0.58, dist * 0.5, dist * 0.78);
+      controls.target.set(0, Math.min(1, dims.height * 0.25), 0);
+      controls.update();
+    };
     return () => {
       canvasBridge.resetView = null;
     };
-  }, [controls]);
+  }, [camera, controls]);
   return null;
 }
 
@@ -67,28 +112,112 @@ function LightingRig() {
   );
 }
 
-function FurnitureInstance({ item }: { item: FurnitureItem }) {
+function SceneBackground() {
+  const lightingId = useRoomoraStore((s) => s.project.lighting);
+  const preset = lightingPreset(lightingId);
+  return (
+    <>
+      <color attach="background" args={[preset.background]} />
+      <fog attach="fog" args={[preset.background, 16, 34]} />
+    </>
+  );
+}
+
+function RoomShellConnected({ wallVisibility }: { wallVisibility: WallVisibilityMode }) {
+  const dimensions = useRoomoraStore((s) => s.project.dimensions);
+  const wall = useRoomoraStore((s) => s.project.wall);
+  const floor = useRoomoraStore((s) => s.project.floor);
+  const curtain = useRoomoraStore((s) => s.project.curtain);
+  const bathroom = useRoomoraStore((s) => s.project.bathroom);
+  const lightingId = useRoomoraStore((s) => s.project.lighting);
+  return (
+    <RoomShell
+      dimensions={dimensions}
+      wall={wall}
+      floor={floor}
+      curtain={curtain}
+      bathroom={bathroom}
+      background={lightingPreset(lightingId).background}
+      wallVisibility={wallVisibility}
+    />
+  );
+}
+
+function FurnitureLayerConnected({ overlayObjects }: { overlayObjects: Set<THREE.Object3D> }) {
+  const furniture = useRoomoraStore((s) => s.project.furniture);
+  return (
+    <>
+      {furniture.map((item) => (
+        <FurnitureInstance key={item.id} item={item} overlayObjects={overlayObjects} />
+      ))}
+    </>
+  );
+}
+
+function CameraControls() {
+  const dims = useRoomoraStore((s) => s.project.dimensions);
+  const dragging = useRoomoraStore((s) => s.dragging);
+  const maxDistance = Math.max(18, Math.hypot(dims.width, dims.depth) * 2.2);
+  return (
+    <OrbitControls
+      makeDefault
+      target={[0, 0.7, 0]}
+      enableDamping
+      dampingFactor={0.08}
+      minDistance={2}
+      maxDistance={maxDistance}
+      maxPolarAngle={Math.PI / 2.05}
+      enabled={!dragging}
+    />
+  );
+}
+
+const FurnitureInstance = memo(function FurnitureInstance({
+  item,
+  overlayObjects,
+}: {
+  item: FurnitureItem;
+  /** TASK034: editor-only scene objects (selection box, gizmo) hidden during PNG export. */
+  overlayObjects: Set<THREE.Object3D>;
+}) {
   const selected = useRoomoraStore((s) => s.selectedId === item.id);
   const select = useRoomoraStore((s) => s.select);
   const updateItem = useRoomoraStore((s) => s.updateItem);
   const transformMode = useRoomoraStore((s) => s.transformMode);
   const setDragging = useRoomoraStore((s) => s.setDragging);
   const dims = useRoomoraStore((s) => s.project.dimensions);
-  // Callback-ref state so TransformControls can attach to the live group node.
   const [groupNode, setGroupNode] = useState<THREE.Group | null>(null);
-  // drei TransformControls instance — intentionally untyped: we only read
-  // `.axis` (hovered handle) to let the gizmo win over body-dragging.
+  const [selMesh, setSelMesh] = useState<THREE.Mesh | null>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const controlsRef = useRef<any>(null);
   const dragRef = useRef({ active: false, offX: 0, offZ: 0, planeY: 0 });
+
+  // TASK034: while selected, register this instance's editor overlays
+  // (selection wireframe + TransformControls gizmo) so a PNG export can
+  // synchronously hide them before rendering the capture (see
+  // canvasBridge.setOverlaysVisible). Unregister on deselect/unmount.
+  useEffect(() => {
+    if (!selected) return;
+    const added: THREE.Object3D[] = [];
+    if (selMesh) {
+      overlayObjects.add(selMesh);
+      added.push(selMesh);
+    }
+    const controls = controlsRef.current as unknown as THREE.Object3D | null;
+    if (controls) {
+      overlayObjects.add(controls);
+      added.push(controls);
+    }
+    return () => {
+      added.forEach((o) => overlayObjects.delete(o));
+    };
+  }, [selected, groupNode, selMesh, overlayObjects]);
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
     e.stopPropagation();
     select(item.id);
   };
 
-  // Direct body-drag (selected item, translate mode only): drag along the
-  // floor plane through the item origin. Gizmo handles take precedence.
   const planePoint = (e: ThreeEvent<PointerEvent>) => {
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -dragRef.current.planeY);
     const pt = new THREE.Vector3();
@@ -96,12 +225,16 @@ function FurnitureInstance({ item }: { item: FurnitureItem }) {
   };
 
   const onPointerDown = (e: ThreeEvent<PointerEvent>) => {
-    if (!selected) {
-      select(item.id);
-      return;
-    }
+    // TASK034: the first press on an unselected item selects AND starts
+    // the body drag in the same gesture (previously it only selected, so
+    // the first drag orbited the camera instead of moving the item).
+    // In rotate/scale modes there is no gizmo for this item yet, so the
+    // press selects only and the gizmo handles the next gesture.
+    // Orbiting empty space is untouched: it never hits an item handler,
+    // and `setDragging(true)` below disables OrbitControls during drags.
+    if (!selected) select(item.id);
     if (transformMode !== 'translate') return;
-    if (controlsRef.current?.axis) return; // gizmo handle hovered — let it drag
+    if (controlsRef.current?.axis) return;
     dragRef.current.planeY = item.position[1];
     const pt = planePoint(e);
     if (!pt) return;
@@ -118,9 +251,15 @@ function FurnitureInstance({ item }: { item: FurnitureItem }) {
     const pt = planePoint(e);
     if (!pt) return;
     e.stopPropagation();
-    updateItem(item.id, {
-      position: [pt.x + dragRef.current.offX, item.position[1], pt.z + dragRef.current.offZ],
-    });
+    const targetX = pt.x + dragRef.current.offX;
+    const targetZ = pt.z + dragRef.current.offZ;
+    const [x, z] = clampXZ(targetX, targetZ, FURNITURE[item.type].size, item.scale, item.rotationY, dims);
+    if (groupNode) {
+      // Local-only during drag: no store write / React render per pointer-move.
+      groupNode.position.set(x, item.position[1], z);
+    } else {
+      updateItem(item.id, { position: [x, item.position[1], z] });
+    }
   };
 
   const onPointerUp = (e: ThreeEvent<PointerEvent>) => {
@@ -128,33 +267,79 @@ function FurnitureInstance({ item }: { item: FurnitureItem }) {
     dragRef.current.active = false;
     setDragging(false);
     (e.target as unknown as { releasePointerCapture?: (id: number) => void }).releasePointerCapture?.(e.pointerId);
+    if (groupNode) {
+      const [x, z] = clampXZ(
+        groupNode.position.x,
+        groupNode.position.z,
+        FURNITURE[item.type].size,
+        item.scale,
+        item.rotationY,
+        dims,
+      );
+      updateItem(item.id, { position: [x, item.position[1], z] });
+    }
+  };
+
+  const buildPatchFromGroup = (g: THREE.Group): Partial<FurnitureItem> => {
+    const def = FURNITURE[item.type];
+    if (transformMode === 'translate') {
+      const [x, z] = clampXZ(g.position.x, g.position.z, def.size, item.scale, item.rotationY, dims);
+      return { position: [x, Math.max(0, g.position.y), z] };
+    }
+    if (transformMode === 'rotate') {
+      const rotationY = g.rotation.y;
+      const [x, z] = clampXZ(g.position.x, g.position.z, def.size, item.scale, rotationY, dims);
+      return { position: [x, Math.max(0, g.position.y), z], rotationY };
+    }
+    const scale = clamp(g.scale.x, 0.5, 1.9);
+    const [x, z] = clampXZ(g.position.x, g.position.z, def.size, scale, item.rotationY, dims);
+    return { position: [x, Math.max(0, g.position.y), z], scale };
   };
 
   const onObjectChange = () => {
     const g = groupNode;
     if (!g) return;
-    const patch: Partial<FurnitureItem> = {};
-    if (transformMode === 'translate') {
-      const def = FURNITURE[item.type];
-      const m = Math.max(def.size[0], def.size[2]) * 0.4;
-      patch.position = [
-        clamp(g.position.x, -dims.width / 2 + m, dims.width / 2 - m),
-        Math.max(0, g.position.y),
-        clamp(g.position.z, -dims.depth / 2 + m, dims.depth / 2 - m),
-      ];
-    } else if (transformMode === 'rotate') {
-      patch.rotationY = g.rotation.y;
+    // Keep the gizmo visually inside the room without committing to the
+    // store on every frame; the single commit happens on mouse-up.
+    if (transformMode === 'scale') {
+      const scale = clamp(g.scale.x, 0.5, 1.9);
+      g.scale.setScalar(scale);
+      const [x, z] = clampXZ(g.position.x, g.position.z, FURNITURE[item.type].size, scale, item.rotationY, dims);
+      g.position.x = x;
+      g.position.z = z;
     } else {
-      patch.scale = clamp(g.scale.x, 0.5, 1.9);
+      const rotationY = transformMode === 'rotate' ? g.rotation.y : item.rotationY;
+      const [x, z] = clampXZ(
+        g.position.x,
+        g.position.z,
+        FURNITURE[item.type].size,
+        item.scale,
+        rotationY,
+        dims,
+      );
+      g.position.x = x;
+      g.position.z = z;
+      g.position.y = Math.max(0, g.position.y);
+      // TASK034 (defence in depth): the store contract is yaw-only
+      // (rotationY). Never let a gizmo interaction leave a residual
+      // tilt on X/Z — the commit path only persists rotation.y.
+      g.rotation.x = 0;
+      g.rotation.z = 0;
     }
-    updateItem(item.id, patch);
+  };
+
+  const onMouseUp = () => {
+    setDragging(false);
+    if (groupNode) updateItem(item.id, buildPatchFromGroup(groupNode));
   };
 
   const def = FURNITURE[item.type];
+  // Selection box is rendered inside the scaled group, so its local size must
+  // be the unscaled footprint plus a scale-compensated padding.
   const selBox: [number, number, number] = [
-    def.size[0] * item.scale + 0.14,
-    def.size[1] * item.scale + 0.14,
-    def.size[2] * item.scale + 0.14,
+    def.size[0] + 0.14 / item.scale,
+    def.size[1] + 0.14 / item.scale,
+    def.size[2] + 0.14 / item.scale,
   ];
 
   const group = (
@@ -177,9 +362,9 @@ function FurnitureInstance({ item }: { item: FurnitureItem }) {
     >
       <FurnitureModel type={item.type} color={item.color} />
       {selected && (
-        <mesh position={[0, selBox[1] / 2 - 0.02, 0]}>
+        <mesh ref={setSelMesh} position={[0, selBox[1] / 2 - 0.02 / item.scale, 0]}>
           <boxGeometry args={selBox} />
-          <meshBasicMaterial color="#fb923c" wireframe transparent opacity={0.55} />
+          <meshBasicMaterial color="#a8503c" wireframe transparent opacity={0.55} />
         </mesh>
       )}
     </group>
@@ -195,15 +380,35 @@ function FurnitureInstance({ item }: { item: FurnitureItem }) {
           ref={controlsRef}
           object={groupNode}
           mode={transformMode}
+          // Scale is uniform in the data contract (scalar `scale`), so the
+          // gizmo exposes exactly ONE handle in scale mode: X. three.js
+          // hides every handle whose name contains a hidden axis — with
+          // showY/showZ off, the Y/Z arrows, XY/XZ planes and the centre
+          // handle all disappear, leaving only X to drive the uniform
+          // scalar (onObjectChange/buildPatchFromGroup read g.scale.x and
+          // setScalar it). Previously Y/Z handles were visible but dead:
+          // they changed scale.y/scale.z, which the scalar read discarded.
+          // Rotation is yaw-only in the data contract (scalar rotationY),
+          // so rotate mode exposes ONLY the Y ring (TASK034): the X/Z
+          // rings would tilt the object around axes the store cannot
+          // represent, and the commit path discards them — dead handles
+          // that visually tip the item and then snap it back.
+          // translate: X+Z (floor plane) · rotate: Y only · scale: X only.
+          showX={transformMode !== 'rotate'}
+          showY={transformMode === 'rotate'}
+          showZ={transformMode === 'translate'}
           size={1.05}
+          translationSnap={0.05}
+          rotationSnap={Math.PI / 12}
+          scaleSnap={0.05}
           onObjectChange={onObjectChange}
           onMouseDown={() => setDragging(true)}
-          onMouseUp={() => setDragging(false)}
+          onMouseUp={onMouseUp}
         />
       )}
     </>
   );
-}
+});
 
 function SelectedToolbar() {
   const selectedId = useRoomoraStore((s) => s.selectedId);
@@ -219,69 +424,167 @@ function SelectedToolbar() {
   const rotateBy = (deg: number) =>
     updateItem(item.id, { rotationY: item.rotationY + (deg * Math.PI) / 180 });
 
+  // TASK037 (C): corner-safe duplicate placement now lives in the store's
+  // duplicateItem (shared with the Inspector path) — this toolbar just
+  // calls the canonical action, superseding TASK034's toolbar-local fix.
+  const duplicateSelected = () => duplicateItem(item.id);
+
   const btn =
-    'flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/10';
-  const active = 'bg-orange-500/90 text-white hover:bg-orange-500';
+    'flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium text-inkWarm transition hover:bg-surface-muted';
+  const active = 'bg-accent/90 text-white hover:bg-accent';
 
   return (
     <div
       dir="rtl"
-      className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-white/10 bg-ink-800/90 px-2.5 py-2 shadow-panel backdrop-blur"
+      className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 rounded-2xl border border-line bg-surface/90 px-2.5 py-2 shadow-warm-md backdrop-blur"
     >
-      <span className="px-1.5 text-xs font-semibold text-orange-300">{label}</span>
-      <span className="mx-1 h-5 w-px bg-white/10" />
-      <button type="button" className={`${btn} ${mode === 'translate' ? active : ''}`} onClick={() => setMode('translate')} title="جابه‌جایی">
-        <Move size={15} /> جابه‌جایی
+      <span className="px-1.5 text-xs font-semibold text-accent">{label}</span>
+      <span className="mx-1 h-5 w-px shrink-0 bg-line" />
+      <button type="button" className={`${btn} ${mode === 'translate' ? active : ''}`} onClick={() => setMode('translate')} title="جابه‌جایی" aria-label="جابه‌جایی">
+        <Move size={15} /> <span className="hidden sm:inline">جابه‌جایی</span>
       </button>
-      <button type="button" className={`${btn} ${mode === 'rotate' ? active : ''}`} onClick={() => setMode('rotate')} title="چرخش">
-        <RefreshCw size={15} /> چرخش
+      <button type="button" className={`${btn} ${mode === 'rotate' ? active : ''}`} onClick={() => setMode('rotate')} title="چرخش" aria-label="چرخش">
+        <RefreshCw size={15} /> <span className="hidden sm:inline">چرخش</span>
       </button>
-      <button type="button" className={`${btn} ${mode === 'scale' ? active : ''}`} onClick={() => setMode('scale')} title="تغییر اندازه">
-        <Scaling size={15} /> اندازه
+      <button type="button" className={`${btn} ${mode === 'scale' ? active : ''}`} onClick={() => setMode('scale')} title="تغییر اندازه" aria-label="اندازه">
+        <Scaling size={15} /> <span className="hidden sm:inline">اندازه</span>
       </button>
-      <span className="mx-1 h-5 w-px bg-white/10" />
-      <button type="button" className={btn} onClick={() => rotateBy(-15)} title="چرخش ۱۵ درجه خلاف جهت عقربه‌ها">
+      <span className="mx-1 h-5 w-px shrink-0 bg-line" />
+      <button type="button" className={btn} onClick={() => rotateBy(-15)} title="چرخش ۱۵ درجه خلاف جهت عقربه‌ها" aria-label="چرخش ۱۵ درجه خلاف جهت عقربه‌ها">
         <RotateCcw size={15} />
       </button>
-      <button type="button" className={btn} onClick={() => rotateBy(15)} title="چرخش ۱۵ درجه">
+      <button type="button" className={btn} onClick={() => rotateBy(15)} title="چرخش ۱۵ درجه" aria-label="چرخش ۱۵ درجه">
         <RotateCw size={15} />
       </button>
-      <button type="button" className={btn} onClick={() => duplicateItem(item.id)} title="تکثیر">
-        <Copy size={15} /> تکثیر
+        <button type="button" className={btn} onClick={duplicateSelected} title="تکثیر" aria-label="تکثیر">
+        <Copy size={15} /> <span className="hidden sm:inline">تکثیر</span>
       </button>
       <button
         type="button"
-        className={`${btn} text-red-300 hover:bg-red-500/20`}
+        className={`${btn} text-danger hover:bg-danger-soft`}
         onClick={() => removeItem(item.id)}
         title="حذف"
+        aria-label="حذف"
       >
-        <Trash2 size={15} /> حذف
+        <Trash2 size={15} /> <span className="hidden sm:inline">حذف</span>
       </button>
     </div>
   );
 }
 
-export function SceneCanvas() {
-  const project = useRoomoraStore((s) => s.project);
-  const select = useRoomoraStore((s) => s.select);
-  const dragging = useRoomoraStore((s) => s.dragging);
-  const preset = lightingPreset(project.lighting);
-  const count = project.furniture.length;
+function StatsChip() {
+  const count = useRoomoraStore((s) => s.project.furniture.length);
+  const dims = useRoomoraStore((s) => s.project.dimensions);
+  return (
+    <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-full border border-line bg-surface/80 px-3 py-1.5 text-[11px] text-inkWarm-secondary backdrop-blur">
+      {`${faDigits(count)} جزء • ${faDigits(dims.width.toFixed(1))}×${faDigits(dims.depth.toFixed(1))} متر`}
+    </div>
+  );
+}
+
+function ViewportControls({
+  wallVisibility,
+  onWallVisibilityChange,
+}: {
+  wallVisibility: WallVisibilityMode;
+  onWallVisibilityChange: (mode: WallVisibilityMode) => void;
+}) {
+  const dimensions = useRoomoraStore((s) => s.project.dimensions);
+  const setDimensions = useRoomoraStore((s) => s.setDimensions);
+  const pill = 'rounded-lg px-2 py-1 text-[11px] font-medium text-inkWarm transition hover:bg-surface-muted';
+  const pillActive = 'bg-accent/90 text-white hover:bg-accent';
 
   return (
-    <div className="relative h-full w-full overflow-hidden bg-ink-900">
+    <div className="absolute left-3 top-12 z-20 flex flex-col items-start gap-2">
+      <div
+        dir="rtl"
+        className="flex items-center gap-1 rounded-2xl border border-line bg-surface/90 px-2 py-1.5 shadow-warm-md backdrop-blur"
+        aria-label="نمایش دیوارها"
+      >
+        <BrickWall size={14} className="mx-1 text-accent" />
+        {WALL_VIEW_OPTIONS.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            className={`${pill} ${wallVisibility === o.id ? pillActive : ''}`}
+            onClick={() => onWallVisibilityChange(o.id)}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <div
+        dir="rtl"
+        className="flex items-center gap-1 rounded-2xl border border-line bg-surface/90 px-2 py-1.5 shadow-warm-md backdrop-blur"
+        aria-label="قالب ابعاد اتاق"
+      >
+        <Ruler size={14} className="mx-1 text-accent" />
+        {DIMENSION_TEMPLATES.map((t) => {
+          const active =
+            Math.abs(dimensions.width - t.width) < 0.01 &&
+            Math.abs(dimensions.depth - t.depth) < 0.01 &&
+            Math.abs(dimensions.height - t.height) < 0.01;
+          return (
+            <button
+              key={t.label}
+              type="button"
+              className={`${pill} ${active ? pillActive : ''}`}
+              onClick={() => setDimensions({ width: t.width, depth: t.depth, height: t.height })}
+            >
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function SceneCanvas() {
+  const select = useRoomoraStore((s) => s.select);
+  const [wallVisibility, setWallVisibility] = useState<WallVisibilityMode>('open');
+  // TASK034: registry of editor-only scene objects (selection boxes and
+  // gizmos, registered by FurnitureInstance while selected). PNG export
+  // hides them synchronously around the capture via the bridge.
+  const overlayObjectsRef = useRef<Set<THREE.Object3D>>(new Set());
+
+  useEffect(() => {
+    canvasBridge.setOverlaysVisible = (visible) => {
+      overlayObjectsRef.current.forEach((o) => {
+        o.visible = visible;
+      });
+    };
+    return () => {
+      canvasBridge.setOverlaysVisible = null;
+    };
+  }, []);
+
+  // The bridge registration (onCreated below) must not outlive this canvas:
+  // on unmount (e.g. switching to schematic) clear it so export honestly
+  // reports "engine unavailable" instead of capturing a disposed canvas.
+  useEffect(
+    () => () => {
+      canvasBridge.renderer = null;
+      canvasBridge.renderFrame = null;
+      canvasBridge.setOverlaysVisible = null;
+    },
+    [],
+  );
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-canvas">
       <Canvas
         shadows
         dpr={[1, 2]}
+        performance={{ min: 0.5 }}
         camera={{ position: [5.4, 4.6, 6.4], fov: 46, near: 0.1, far: 80 }}
-        gl={{ antialias: true, preserveDrawingBuffer: true }}
+        gl={{ antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' }}
         onPointerMissed={() => select(null)}
         onCreated={({ gl }) => {
           canvasBridge.renderer = gl;
         }}
       >
-        <color attach="background" args={[preset.background]} />
-        <fog attach="fog" args={[preset.background, 16, 34]} />
+        <SceneBackground />
         <Suspense fallback={null}>
           <LightingRig />
           {/* display ground */}
@@ -289,42 +592,21 @@ export function SceneCanvas() {
             <circleGeometry args={[16, 48]} />
             <meshStandardMaterial color="#1c2434" roughness={1} />
           </mesh>
-          <RoomShell
-            dimensions={project.dimensions}
-            wall={project.wall}
-            floor={project.floor}
-            curtain={project.curtain}
-            bathroom={project.bathroom}
-            background={preset.background}
-          />
-          {project.furniture.map((item) => (
-            <FurnitureInstance key={item.id} item={item} />
-          ))}
+          <RoomShellConnected wallVisibility={wallVisibility} />
+          <FurnitureLayerConnected overlayObjects={overlayObjectsRef.current} />
         </Suspense>
-        <OrbitControls
-          makeDefault
-          target={[0, 0.7, 0]}
-          enableDamping
-          dampingFactor={0.08}
-          minDistance={2}
-          maxDistance={18}
-          maxPolarAngle={Math.PI / 2.05}
-          enabled={!dragging}
-        />
+        <CameraControls />
         <CameraBridge />
       </Canvas>
 
       {/* hint chip */}
-      <div className="pointer-events-none absolute right-3 top-3 z-20 hidden items-center gap-2 md:flex rounded-full border border-white/10 bg-ink-800/80 px-3 py-1.5 text-[11px] text-slate-300 backdrop-blur">
-        <MousePointer2 size={13} className="text-orange-300" />
+      <div className="pointer-events-none absolute right-3 top-3 z-20 hidden items-center gap-2 md:flex rounded-full border border-line bg-surface/80 px-3 py-1.5 text-[11px] text-inkWarm-secondary backdrop-blur">
+        <MousePointer2 size={13} className="text-accent" />
         <span>روی مبلمان کلیک کنید؛ با کشیدن جابه‌جا می‌شود • فضای خالی = حذف انتخاب</span>
       </div>
 
-      {/* stats chip */}
-      <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-full border border-white/10 bg-ink-800/80 px-3 py-1.5 text-[11px] text-slate-300 backdrop-blur">
-        {`${faDigits(count)} جزء • ${faDigits(project.dimensions.width.toFixed(1))}×${faDigits(project.dimensions.depth.toFixed(1))} متر`}
-      </div>
-
+      <StatsChip />
+      <ViewportControls wallVisibility={wallVisibility} onWallVisibilityChange={setWallVisibility} />
       <SelectedToolbar />
     </div>
   );

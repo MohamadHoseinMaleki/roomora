@@ -105,6 +105,15 @@ function setStatus(patch: Partial<StorageStatus>): void {
   status = { ...status, ...patch };
   notifyStatus();
 }
+
+/**
+ * Status reporting seam for the S6 library module (`projectLibrary.ts`),
+ * which shares this single observable status object with the v1 writer.
+ * Additive export — the v1 API surface is unchanged.
+ */
+export function reportStorageStatus(patch: Partial<StorageStatus>): void {
+  setStatus(patch);
+}
 function notifyStatus(): void {
   statusListeners.forEach((fn) => fn());
 }
@@ -208,6 +217,34 @@ export function clearStoredProject(): void {
 
 // --- store attachment (autosave) -------------------------------------------
 
+// --- pending-save registry (Task 033) -----------------------------------------
+// The attachment below registers its pending flush/clear callbacks here so
+// store actions can synchronously flush the current project BEFORE switching
+// away from it (no edit is stranded in the debounce window), and so a saver
+// that just wrote successfully (manual save included) can cancel the armed
+// timer instead of writing the same project twice. Exactly one attachment
+// is live in the app (see useRoomoraStore); dispose clears the registry.
+let pendingFlush: (() => boolean) | null = null;
+let pendingClear: (() => void) | null = null;
+
+/**
+ * Flush a pending debounced save right now. Returns true when nothing is
+ * pending/dirty or the save succeeded; false when the save failed (the
+ * project stays dirty, so a later flush retries it).
+ */
+export function flushPendingProjectSave(): boolean {
+  return pendingFlush ? pendingFlush() : true;
+}
+
+/**
+ * Cancel the pending debounce timer and mark the project saved. Called by
+ * the persistence saver after a successful write (manual saves included) —
+ * afterwards no timer remains that could rewrite the project.
+ */
+export function clearPendingProjectSave(): void {
+  pendingClear?.();
+}
+
 /**
  * Autosave wiring: subscribes to the store and persists whenever the
  * `project` reference changes (selection/drag-flag changes alone do not
@@ -216,30 +253,51 @@ export function clearStoredProject(): void {
  */
 export function attachProjectPersistence(
   store: StoreApi<RoomoraStore>,
-  opts: { debounceMs?: number } = {},
+  opts: {
+    debounceMs?: number;
+    /** Persistence backend for the active project (S6: the v2 library). */
+    saver?: (project: DesignProject) => boolean;
+  } = {},
 ): () => void {
   const debounceMs = opts.debounceMs ?? SAVE_DEBOUNCE_MS;
+  const saver = opts.saver ?? saveStoredProject;
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let dirty = false;
 
-  const flush = () => {
+  const flush = (): boolean => {
     if (timer) {
       clearTimeout(timer);
       timer = null;
     }
-    saveStoredProject(store.getState().project);
+    const ok = saver(store.getState().project);
+    if (ok) dirty = false;
+    return ok;
+  };
+
+  pendingFlush = () => (dirty ? flush() : true);
+  pendingClear = () => {
+    if (timer) {
+      clearTimeout(timer);
+      timer = null;
+    }
+    dirty = false;
   };
 
   const unsubscribe = store.subscribe((state, prev) => {
     if (state.project === prev.project) return;
+    dirty = true;
     if (timer) clearTimeout(timer);
     timer = setTimeout(flush, debounceMs);
   });
 
   const flushOnHide = () => {
-    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') flush();
+    if (dirty && typeof document !== 'undefined' && document.visibilityState === 'hidden') flush();
+  };
+  const flushOnUnload = () => {
+    if (dirty) flush();
   };
   if (typeof window !== 'undefined') {
-    window.addEventListener('beforeunload', flush);
+    window.addEventListener('beforeunload', flushOnUnload);
     document.addEventListener('visibilitychange', flushOnHide);
   }
 
@@ -247,8 +305,10 @@ export function attachProjectPersistence(
     unsubscribe();
     if (timer) clearTimeout(timer);
     timer = null;
+    pendingFlush = null;
+    pendingClear = null;
     if (typeof window !== 'undefined') {
-      window.removeEventListener('beforeunload', flush);
+      window.removeEventListener('beforeunload', flushOnUnload);
       document.removeEventListener('visibilitychange', flushOnHide);
     }
   };

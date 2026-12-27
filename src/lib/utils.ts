@@ -13,10 +13,12 @@ export function faDigits(input: number | string): string {
   return String(input).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]);
 }
 
-/** Format a number with up to 2 decimals, Persian digits, e.g. 4.50 -> ۴٫۵ */
+/** Format a number with up to `decimals` decimals, Persian digits, e.g. 4.50 -> ۴٫۵, 180 -> ۱۸۰ */
 export function faNum(n: number, decimals = 2): string {
-  const fixed = n.toFixed(decimals).replace(/\.?0+$/, '');
-  return faDigits(fixed.replace('.', '٫'));
+  const safe = Object.is(n, -0) ? 0 : n;
+  const raw = safe.toFixed(decimals);
+  const fixed = raw.includes('.') ? raw.replace(/\.?0+$/, '') : raw;
+  return faDigits((fixed === '-0' ? '0' : fixed).replace('.', '٫'));
 }
 
 export function faDate(ts: number): string {

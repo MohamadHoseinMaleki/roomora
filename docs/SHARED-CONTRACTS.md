@@ -96,3 +96,26 @@ the same key is still accepted and migrated on load (next save rewrites
 the envelope). Future schema changes: bump `SCHEMA_VERSION` in
 `projectStorage.ts`, add an unwrap/migration branch, note it here.
 The exported/imported JSON file format is unchanged (bare `DesignProject`).
+
+## 9. Asset catalog contract (Task 009, additive)
+
+`AssetCatalogEntry` + `AssetModelSource` + `AssetCategory` (in
+`contracts.ts`) define how UI catalog and 3D engine share assets;
+`src/data/assetCatalogAdapter.ts` builds `ASSET_CATALOG` from
+`FurnitureDef` (axis-mapped footprint). Cross-stack shape mappings and
+the port order for the other agents' stacks: **docs/INTEGRATION-PLAN.md**
+(register R1–R15). Design tokens referenced by UI contracts:
+**docs/DESIGN-SYSTEM.md**.
+
+## 10. Canonical viewport + DS notes (Task 013, additive)
+
+- `WallVisibilityMode` (`'all'|'open'|'none'`) and `ViewportUiMode`
+  (`'schematic'|'scene3d'`) live in `contracts.ts`. The former is
+  implemented by the Task 010 engine (S1 cherry-pick; RoomShell will
+  re-export it — one definition only). The latter is reserved for a
+  possible S5 workspace shell; no runtime behaviour yet.
+- Module ownership + cross-stack mappings (moh/yousef shapes → canonical):
+  `docs/INTEGRATION-EXECUTION-PLAN.md` §4–§5. Canonical store, envelope
+  persistence and `DesignProject` shape are unchanged by Task 013.
+- Design System v2 tokens are canonical (cream/white/turquoise);
+  see `docs/DESIGN-SYSTEM.md`.

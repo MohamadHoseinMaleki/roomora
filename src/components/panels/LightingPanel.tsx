@@ -45,8 +45,8 @@ export function LightingPanel() {
                 onClick={() => setLighting(preset.id)}
                 className={`flex flex-col items-start gap-1.5 rounded-2xl border p-3 text-right transition ${
                   active
-                    ? 'border-orange-400 bg-orange-500/15 shadow-soft'
-                    : 'border-white/10 bg-white/[0.03] hover:border-white/25 hover:bg-white/[0.06]'
+                    ? 'border-accent bg-accent-soft shadow-warm-sm'
+                    : 'border-line bg-surface hover:border-line-strong hover:bg-surface-muted'
                 }`}
               >
                 <span className="flex w-full items-center justify-between">
@@ -57,13 +57,13 @@ export function LightingPanel() {
                     {ICONS[preset.id]}
                   </span>
                   {active && (
-                    <span className="rounded-full bg-orange-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                    <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-bold text-white">
                       فعال
                     </span>
                   )}
                 </span>
-                <span className="text-sm font-bold text-slate-100">{preset.name}</span>
-                <span className="text-[11px] leading-4 text-slate-400">{DESCRIPTIONS[preset.id]}</span>
+                <span className="text-sm font-bold text-inkWarm">{preset.name}</span>
+                <span className="text-[11px] leading-4 text-inkWarm-secondary">{DESCRIPTIONS[preset.id]}</span>
               </button>
             );
           })}
@@ -71,7 +71,7 @@ export function LightingPanel() {
       </Section>
 
       <Section title="راهنمای نور" icon={<Lamp size={16} />}>
-        <ul className="list-inside list-disc space-y-1.5 text-xs leading-6 text-slate-400">
+        <ul className="list-inside list-disc space-y-1.5 text-xs leading-6 text-inkWarm-secondary">
           <li>حالت «ظهر» دقیق‌ترین نمایش رنگ دیوار و کف را می‌دهد.</li>
           <li>برای دیدن اثر لوستر و چراغ ایستاده، حالت «شب» را امتحان کنید؛ ({furnitureCount} جزء در صحنه است).</li>
           <li>نور جهت‌دار اصلی از سمت راست بالای صحنه می‌تابد و سایه‌های واقعی ایجاد می‌کند.</li>

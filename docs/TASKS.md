@@ -15,7 +15,13 @@
 | 006 | Furniture panel UX: search/filter, recent items | Agent 04 | 001 | ⏳ queued |
 | 007 | Persistence v2: versioned schema key + migration tests (old-save import) | Agent 04 | 001 | ⏳ queued |
 | 008 | Cloud sync design (Supabase): projects table + auth spike — **design doc first, no code until approved** | Agent 04 | 007 | ⏳ queued |
-| 009 | QA pass: preset×preset browser matrix, mobile layout, a11y labels | Agent 04 (+all) | 002–008, 010 | ⏳ queued |
+| 009 | QA pass: preset×preset browser matrix, mobile layout, a11y labels | Agent 04 (+all) | 002–008, 010, integration phases | ⏳ queued (after integration) |
+| 009-core | Core integration preparation & architecture hardening (user-assigned Task 009) | Agent 01 — MHM | 001, 005 | ✅ this branch — see docs/INTEGRATION-PLAN.md |
+| 010 | 3D engine stabilization on canonical main (wall modes, templates, exact clamp) | Agent 02 — Mostafa | 002, 006, main | ✅ delivered `d906528` — cherry-pick in S1 |
+| 011 | Persian UI refinement (cream/turquoise DS, workspace polish, export parity) | Agent 03 — Moh | 003, 007 | ✅ delivered `fddde7e` — port in S4/S5 |
+| 012 | Asset library audit (27 GLBs, licences, metadata, validators) | Agent 04 — Yousef | 004, 008 | ✅ delivered `d4869a5` — harvest in S2 |
+| 013 | Integration execution plan & canonical repo preparation | Agent 01 — MHM | 009–012 | ✅ this branch — see docs/INTEGRATION-EXECUTION-PLAN.md |
+| S1–S7 | Staged integration execution (engine→assets→DS→UI kit→shell→persistence→QA) | MHM (coord.) | 013 | ⏳ planned, per-stage PRs |
 | 010 | Lighting polish: per-preset verification screenshots, night-mode lamp balance | Agent 03 | 001 | ⏳ queued |
 
 ## Dependency map
