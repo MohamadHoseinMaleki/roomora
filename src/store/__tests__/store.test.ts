@@ -118,4 +118,33 @@ describe('useRoomoraStore (public contract)', () => {
     expect(s.project.kind).toBe('bathroom');
     expect(s.project.bathroom.enabled).toBe(true);
   });
+
+  // TASK038 — independent height multiplier: stored verbatim inside the
+  // logical range, clamped outside it, independent of uniform scale, and
+  // carried over by duplication.
+  it('updateItem stores heightScale independently of scale and clamps it', () => {
+    store.getState().addFurniture('armchair');
+    const id = store.getState().selectedId!;
+    store.getState().updateItem(id, { heightScale: 1.4 });
+    let item = store.getState().project.furniture.find((f) => f.id === id)!;
+    expect(item.heightScale).toBe(1.4);
+    expect(item.scale).toBe(1);
+    store.getState().updateItem(id, { heightScale: 99 });
+    item = store.getState().project.furniture.find((f) => f.id === id)!;
+    expect(item.heightScale).toBe(1.9);
+    store.getState().updateItem(id, { heightScale: 0.01 });
+    item = store.getState().project.furniture.find((f) => f.id === id)!;
+    expect(item.heightScale).toBe(0.5);
+  });
+
+  it('duplicateItem preserves the source heightScale', () => {
+    store.getState().addFurniture('sofa');
+    const id = store.getState().selectedId!;
+    store.getState().updateItem(id, { heightScale: 1.5 });
+    store.getState().duplicateItem(id);
+    const s = store.getState();
+    const copy = s.project.furniture.find((f) => f.id === s.selectedId)!;
+    expect(copy.id).not.toBe(id);
+    expect(copy.heightScale).toBe(1.5);
+  });
 });

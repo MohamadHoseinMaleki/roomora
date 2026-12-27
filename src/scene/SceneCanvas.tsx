@@ -334,11 +334,16 @@ const FurnitureInstance = memo(function FurnitureInstance({
   };
 
   const def = FURNITURE[item.type];
+  // TASK038: independent height multiplier (1 when absent). Applied to an
+  // inner group so the gizmo's uniform scale group stays untouched — gizmo
+  // scale drags keep working and never wipe the height setting. Models are
+  // modelled floor-at-y=0, so Y-stretch grows upward from the floor/base.
+  const heightScale = item.heightScale ?? 1;
   // Selection box is rendered inside the scaled group, so its local size must
   // be the unscaled footprint plus a scale-compensated padding.
   const selBox: [number, number, number] = [
     def.size[0] + 0.14 / item.scale,
-    def.size[1] + 0.14 / item.scale,
+    def.size[1] * heightScale + 0.14 / item.scale,
     def.size[2] + 0.14 / item.scale,
   ];
 
@@ -360,7 +365,9 @@ const FurnitureInstance = memo(function FurnitureInstance({
         document.body.style.cursor = 'auto';
       }}
     >
-      <FurnitureModel type={item.type} color={item.color} />
+      <group scale={[1, heightScale, 1]}>
+        <FurnitureModel type={item.type} color={item.color} />
+      </group>
       {selected && (
         <mesh ref={setSelMesh} position={[0, selBox[1] / 2 - 0.02 / item.scale, 0]}>
           <boxGeometry args={selBox} />

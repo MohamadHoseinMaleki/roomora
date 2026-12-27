@@ -55,6 +55,9 @@ export function Inspector({ onDeleteItem }: InspectorProps) {
   // On mobile (< sm) start collapsed as a compact bottom-sheet peek bar so the
   // 3D scene and gizmo remain visible; users tap to expand full controls.
   const [mobileExpanded, setMobileExpanded] = useState(false);
+  // TASK038: «ابعاد و اندازه‌ها» starts open on desktop (sm+), collapsed on
+  // mobile so the card stays compact (height control lives inside it).
+  const [dimsOpen, setDimsOpen] = useState(() => window.innerWidth >= 640);
 
   if (!item) return null;
 
@@ -76,6 +79,10 @@ export function Inspector({ onDeleteItem }: InspectorProps) {
   // floorLamp, plant) cannot be tinted there, so the color control is
   // disabled for them. Tintable GLBs and procedural models keep the
   // previous behavior.
+  // TASK038: effective current height in metres (catalog height × uniform
+  // scale × independent height multiplier) — shown next to the height slider.
+  const heightScale = item.heightScale ?? 1;
+  const currentHeightM = def.size[1] * item.scale * heightScale;
   const catalogEntry = assetCatalogEntry(item.type);
   const tintDisabled =
     catalogEntry?.model.kind === 'gltf' && !(catalogEntry.model.tintMaterials?.length);
@@ -212,17 +219,45 @@ export function Inspector({ onDeleteItem }: InspectorProps) {
         </div>
 
         {/* Scale (canonical clamp 0.5–1.9, Task 015) */}
+        {/* Dimensions (TASK038): collapsible «ابعاد و اندازه‌ها» holding the
+            uniform scale + the independent height control (current height
+            shown in metres). Collapsed by default on mobile. */}
         <div>
-          <GroupTitle>اندازه</GroupTitle>
-          <Slider
-            label="مقیاس"
-            value={item.scale}
-            valueLabel={faNum(item.scale, 2)}
-            min={0.5}
-            max={1.9}
-            step={0.05}
-            onChange={(v) => updateItem(item.id, shellEditToPatch(item, { scale: v }))}
-          />
+          <button
+            type="button"
+            onClick={() => setDimsOpen((o) => !o)}
+            aria-expanded={dimsOpen}
+            className="mb-2 flex w-full items-center justify-between"
+          >
+            <span className="text-xs font-bold text-inkWarm">ابعاد و اندازه‌ها</span>
+            {dimsOpen ? (
+              <ChevronDown size={15} className="text-inkWarm-secondary" />
+            ) : (
+              <ChevronUp size={15} className="text-inkWarm-secondary" />
+            )}
+          </button>
+          {dimsOpen && (
+            <div className="space-y-1">
+              <Slider
+                label="مقیاس"
+                value={item.scale}
+                valueLabel={faNum(item.scale, 2)}
+                min={0.5}
+                max={1.9}
+                step={0.05}
+                onChange={(v) => updateItem(item.id, shellEditToPatch(item, { scale: v }))}
+              />
+              <Slider
+                label="ارتفاع"
+                value={heightScale}
+                valueLabel={`${faNum(currentHeightM, 2)} متر`}
+                min={0.5}
+                max={1.9}
+                step={0.05}
+                onChange={(v) => updateItem(item.id, { heightScale: v })}
+              />
+            </div>
+          )}
         </div>
 
         {/* Color (canonical per-item override; catalog default otherwise) */}

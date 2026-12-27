@@ -104,9 +104,16 @@ export const createFurnitureSlice: Slice<
     set((s) => ({
       project: {
         ...s.project,
-        furniture: s.project.furniture.map((it) =>
-          it.id === id ? clampItemInside({ ...it, ...patch }, s.project.dimensions) : it,
-        ),
+        furniture: s.project.furniture.map((it) => {
+          if (it.id !== id) return it;
+          const merged = { ...it, ...patch };
+          // TASK038: height multiplier is clamped like scale (0.5–1.9) no
+          // matter which caller wrote it; undefined means 1 downstream.
+          if (typeof merged.heightScale === 'number' && Number.isFinite(merged.heightScale)) {
+            merged.heightScale = clamp(merged.heightScale, 0.5, 1.9);
+          }
+          return clampItemInside(merged, s.project.dimensions);
+        }),
       },
     })),
 
