@@ -111,7 +111,8 @@ export const FURNITURE: Record<FurnitureType, FurnitureDef> = {
     category: 'decor',
     size: [1.2, 0.797, 0.225],
     color: '#0f172a',
-    baseY: 0.5,
+    // TASK040: default base height = top of the TV stand (0.62 m).
+    baseY: 0.62,
   },
   rug: {
     type: 'rug',

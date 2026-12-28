@@ -17,7 +17,8 @@ import { FURNITURE_LIST, type FurnitureDef } from './furniture';
 // Axis caution: source sizeMeters are [width, depth, height]; our
 // footprint comes from the canonical FurnitureDef by axis name, and the
 // GLB is fit at runtime by measured bbox (fitBy). Orientation offsets
-// (bed 90°, tv 180°) come from the source catalog's rotationOffsetY.
+// come from the source catalog's rotationOffsetY (bed 90° kept; the tv
+// 180° was removed in TASK040 after visual verification).
 // TASK036: canonical sizes in furniture.ts for the 15 wired types are
 // harmonised from the measured GLB bounding boxes (see
 // __tests__/assetDimensions.test.ts): footprint = bbox proportions
@@ -49,7 +50,10 @@ const MODEL_OVERRIDES: Partial<Record<FurnitureDef['type'], AssetCatalogEntry['m
   },
   bookshelf: { kind: 'gltf', url: `${KENNEY}/bookshelf.glb`, license: CC0, fitBy: 'height', tintMaterials: ['wood'] },
   tvStand: { kind: 'gltf', url: `${KENNEY}/tv-stand.glb`, license: CC0, fitBy: 'width', tintMaterials: ['wood'] },
-  tv: { kind: 'gltf', url: `${KENNEY}/tv-modern.glb`, license: CC0, fitBy: 'width', tintMaterials: [], rotationOffsetY: Math.PI },
+  // TASK040: no rotationOffsetY — the source catalog's 180° offset made
+  // the screen face the wall under the canonical +Z-forward convention
+  // (verified visually in the living preset: screen toward the sofa).
+  tv: { kind: 'gltf', url: `${KENNEY}/tv-modern.glb`, license: CC0, fitBy: 'width', tintMaterials: [] },
   floorLamp: { kind: 'gltf', url: `${KENNEY}/floor-lamp.glb`, license: CC0, fitBy: 'height', tintMaterials: [] },
   plant: { kind: 'gltf', url: `${KENNEY}/plant.glb`, license: CC0, fitBy: 'height', tintMaterials: [] },
   toilet: { kind: 'gltf', url: `${KENNEY}/toilet.glb`, license: CC0, fitBy: 'height', tintMaterials: ['carpetWhite'] },

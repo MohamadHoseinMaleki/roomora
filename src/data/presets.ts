@@ -102,7 +102,7 @@ export const ROOM_PRESETS: RoomPreset[] = [
       { type: 'armchair', position: [-1.75, 0, 0.75], rotationY: 55 * D },
       { type: 'armchair', position: [1.75, 0, 0.75], rotationY: -55 * D },
       { type: 'tvStand', position: [0, 0, -1.95] },
-      { type: 'tv', position: [0, 0.45, -1.95] },
+      { type: 'tv', position: [0, 0.62, -1.95] },
       { type: 'bookshelf', position: [-2.45, 0, -0.9], rotationY: 90 * D },
       { type: 'floorLamp', position: [-2.05, 0, 1.55] },
       { type: 'plant', position: [-2.2, 0, -1.8] },

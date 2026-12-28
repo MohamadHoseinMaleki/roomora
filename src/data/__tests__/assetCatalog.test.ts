@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ASSET_CATALOG, assetCatalogEntry } from '../assetCatalogAdapter';
+import { FURNITURE } from '../furniture';
+import { ROOM_PRESETS } from '../presets';
 
 // Task 016 (S2) — guard the harvested GLB registration: every gltf entry
 // must point at a real file copied from the Task 012 branch, carry a
@@ -50,5 +52,32 @@ describe('S2 asset catalog registration', () => {
     expect(existsSync(join(PUBLIC, 'models/third-party/LICENSE-VINISH-CC-BY.txt'))).toBe(true);
     const catalog = JSON.parse(readFileSync(join(PUBLIC, 'catalog/roomora-assets.json'), 'utf8'));
     expect(catalog.assets.length).toBe(27);
+  });
+});
+
+// TASK040 — TV orientation & default placement. The source catalog's
+// 180° rotationOffsetY made the screen face the wall under Roomora's
+// canonical +Z-forward convention (verified visually against the living
+// preset sofa). The offset is gone; defaults sit on the stand top.
+describe('TASK040 — TV orientation & placement defaults', () => {
+  it('tv GLB carries no rotation offset (screen faces +Z toward the sofa)', () => {
+    const tv = assetCatalogEntry('tv');
+    expect(tv?.model.kind).toBe('gltf');
+    expect(tv?.model.rotationOffsetY ?? 0).toBe(0);
+  });
+
+  it('tv catalog baseY equals the TV stand top (0.62 m)', () => {
+    expect(FURNITURE.tvStand.size[1]).toBeCloseTo(0.62, 10);
+    expect(FURNITURE.tv.baseY).toBeCloseTo(FURNITURE.tvStand.size[1], 10);
+  });
+
+  it('living preset rests the TV on the stand, aligned and unrotated', () => {
+    const living = ROOM_PRESETS.find((p) => p.kind === 'living')!;
+    const tv = living.furniture.find((f) => f.type === 'tv')!;
+    const stand = living.furniture.find((f) => f.type === 'tvStand')!;
+    expect(tv.rotationY ?? 0).toBe(0);
+    expect(tv.position[0]).toBe(stand.position[0]);
+    expect(tv.position[2]).toBe(stand.position[2]);
+    expect(tv.position[1]).toBeCloseTo(stand.position[1] + FURNITURE.tvStand.size[1], 10);
   });
 });
