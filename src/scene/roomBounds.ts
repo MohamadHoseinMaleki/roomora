@@ -39,6 +39,10 @@ export interface ItemPositionRange {
   maxX: number;
   minZ: number;
   maxZ: number;
+  /** TASK040: vertical base range — floor (0) to ceiling minus the
+   *  item's effective height (size × scale × heightScale). */
+  minY: number;
+  maxY: number;
 }
 
 /**
@@ -54,9 +58,12 @@ export function itemPositionRange(
   scale: number,
   rotationY: number,
   dims: RoomDimensions,
+  heightScale = 1,
 ): ItemPositionRange {
   const [hx, hz] = rotatedHalfExtents(size, scale, rotationY);
   const maxX = Math.max(0, dims.width / 2 - hx);
   const maxZ = Math.max(0, dims.depth / 2 - hz);
-  return { minX: -maxX, maxX, minZ: -maxZ, maxZ };
+  // TASK040: identical bounds to `clampYInsideRoom` in the store slice.
+  const maxY = Math.max(0, dims.height - size[1] * scale * heightScale);
+  return { minX: -maxX, maxX, minZ: -maxZ, maxZ, minY: 0, maxY };
 }

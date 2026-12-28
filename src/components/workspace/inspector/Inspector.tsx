@@ -72,7 +72,12 @@ export function Inspector({ onDeleteItem }: InspectorProps) {
   // Recomputed on every render, so scale/rotation/room-size changes always
   // move the slider bounds with them; no selectable value can be rejected
   // or dead-zoned by the store clamp.
-  const range = itemPositionRange(def.size, item.scale, item.rotationY, dims);
+  // TASK040: the range also carries the vertical bounds [0, ceiling -
+  // effectiveHeight]; heightScale participates because a taller item may
+  // not rise as high. (heightScale itself is still edited separately in
+  // «ابعاد و اندازه‌ها» below — placement ≠ physical height.)
+  const heightScale = item.heightScale ?? 1;
+  const range = itemPositionRange(def.size, item.scale, item.rotationY, dims, heightScale);
 
   // TASK037 (E): the GLB path only tints materials named in the catalog's
   // tintMaterials (see FurnitureModel) — GLB types declaring none (tv,
@@ -81,7 +86,6 @@ export function Inspector({ onDeleteItem }: InspectorProps) {
   // previous behavior.
   // TASK038: effective current height in metres (catalog height × uniform
   // scale × independent height multiplier) — shown next to the height slider.
-  const heightScale = item.heightScale ?? 1;
   const currentHeightM = def.size[1] * item.scale * heightScale;
   const catalogEntry = assetCatalogEntry(item.type);
   const tintDisabled =
@@ -184,6 +188,20 @@ export function Inspector({ onDeleteItem }: InspectorProps) {
             max={range.maxZ}
             step={0.05}
             onChange={(v) => updateItem(item.id, shellEditToPatch(item, { z: v }))}
+          />
+          {/* TASK040: vertical placement (base height above the floor).
+              Distinct from «ارتفاع» (heightScale) in «ابعاد و اندازه‌ها»:
+              this slider moves the whole object up/down; that one
+              stretches the object itself. Limits come from the shared
+              range contract (ceiling − effective height). */}
+          <Slider
+            label="ارتفاع از کف"
+            value={Math.min(range.maxY, Math.max(range.minY, item.position[1]))}
+            valueLabel={`${faNum(item.position[1], 2)} متر`}
+            min={range.minY}
+            max={range.maxY}
+            step={0.05}
+            onChange={(v) => updateItem(item.id, shellEditToPatch(item, { y: v }))}
           />
         </div>
 

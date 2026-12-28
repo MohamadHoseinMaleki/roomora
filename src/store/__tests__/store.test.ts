@@ -147,4 +147,49 @@ describe('useRoomoraStore (public contract)', () => {
     expect(copy.id).not.toBe(id);
     expect(copy.heightScale).toBe(1.5);
   });
+
+  // ---- TASK040: vertical placement, bounds and TV defaults ----
+  it('addFurniture spawns a TV on top of the TV stand (0.62 m)', () => {
+    store.getState().addFurniture('tv');
+    const tv = store.getState().project.furniture.find((f) => f.id === store.getState().selectedId)!;
+    expect(tv.type).toBe('tv');
+    expect(tv.position[1]).toBeCloseTo(0.62, 10);
+  });
+
+  it('updateItem clamps Y at the floor and at the ceiling', () => {
+    store.getState().addFurniture('floorLamp');
+    const id = store.getState().selectedId!;
+    const roomH = store.getState().project.dimensions.height;
+    store.getState().updateItem(id, { position: [0, -5, 0] });
+    expect(store.getState().project.furniture.find((f) => f.id === id)!.position[1]).toBe(0);
+    store.getState().updateItem(id, { position: [0, 99, 0] });
+    // floorLamp catalog height 1.6 at scale 1 → headroom = roomH − 1.6
+    expect(store.getState().project.furniture.find((f) => f.id === id)!.position[1]).toBeCloseTo(roomH - 1.6, 10);
+  });
+
+  it('heightScale reduces vertical headroom (top never pierces the ceiling)', () => {
+    store.getState().addFurniture('tv');
+    const id = store.getState().selectedId!;
+    const roomH = store.getState().project.dimensions.height;
+    const yOf = () => store.getState().project.furniture.find((f) => f.id === id)!.position[1];
+    store.getState().updateItem(id, { heightScale: 1.9 });
+    store.getState().updateItem(id, { position: [0, 99, 0] });
+    expect(yOf()).toBeCloseTo(roomH - 0.797 * 1.9, 10);
+    store.getState().updateItem(id, { heightScale: 0.5 });
+    store.getState().updateItem(id, { position: [0, 99, 0] });
+    expect(yOf()).toBeCloseTo(roomH - 0.797 * 0.5, 10);
+  });
+
+  it('duplicateItem preserves vertical position and heightScale', () => {
+    store.getState().addFurniture('tv');
+    const id = store.getState().selectedId!;
+    store.getState().updateItem(id, { heightScale: 1.3, position: [0.5, 1.1, 0.5] });
+    store.getState().duplicateItem(id);
+    const s = store.getState();
+    const copy = s.project.furniture.find((f) => f.id === s.selectedId)!;
+    expect(copy.id).not.toBe(id);
+    expect(copy.type).toBe('tv');
+    expect(copy.position[1]).toBeCloseTo(1.1, 10);
+    expect(copy.heightScale).toBe(1.3);
+  });
 });
