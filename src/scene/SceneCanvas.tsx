@@ -9,7 +9,7 @@ import { FURNITURE } from '@/data/furniture';
 import { RoomShell, type WallVisibilityMode } from './RoomShell';
 import { FurnitureModel } from './FurnitureModel';
 import { canvasBridge } from './canvasBridge';
-import { clampXZInsideRoom } from '@/store/slices/furnitureSlice';
+import { clampXZInsideRoom, clampYInsideRoom } from '@/store/slices/furnitureSlice';
 import { clamp, faDigits } from '@/lib/utils';
 import {
   BrickWall,
@@ -282,18 +282,23 @@ const FurnitureInstance = memo(function FurnitureInstance({
 
   const buildPatchFromGroup = (g: THREE.Group): Partial<FurnitureItem> => {
     const def = FURNITURE[item.type];
+    const hs = item.heightScale ?? 1;
     if (transformMode === 'translate') {
       const [x, z] = clampXZ(g.position.x, g.position.z, def.size, item.scale, item.rotationY, dims);
-      return { position: [x, Math.max(0, g.position.y), z] };
+      // TASK040: Y is free within [floor, ceiling - effectiveHeight].
+      const y = clampYInsideRoom(g.position.y, def.size, item.scale, hs, dims);
+      return { position: [x, y, z] };
     }
     if (transformMode === 'rotate') {
       const rotationY = g.rotation.y;
       const [x, z] = clampXZ(g.position.x, g.position.z, def.size, item.scale, rotationY, dims);
-      return { position: [x, Math.max(0, g.position.y), z], rotationY };
+      const y = clampYInsideRoom(g.position.y, def.size, item.scale, hs, dims);
+      return { position: [x, y, z], rotationY };
     }
     const scale = clamp(g.scale.x, 0.5, 1.9);
     const [x, z] = clampXZ(g.position.x, g.position.z, def.size, scale, item.rotationY, dims);
-    return { position: [x, Math.max(0, g.position.y), z], scale };
+    const y = clampYInsideRoom(g.position.y, def.size, scale, hs, dims);
+    return { position: [x, y, z], scale };
   };
 
   const onObjectChange = () => {
@@ -307,6 +312,8 @@ const FurnitureInstance = memo(function FurnitureInstance({
       const [x, z] = clampXZ(g.position.x, g.position.z, FURNITURE[item.type].size, scale, item.rotationY, dims);
       g.position.x = x;
       g.position.z = z;
+      // TASK040: growing the item must not push its top through the ceiling.
+      g.position.y = clampYInsideRoom(g.position.y, FURNITURE[item.type].size, scale, item.heightScale ?? 1, dims);
     } else {
       const rotationY = transformMode === 'rotate' ? g.rotation.y : item.rotationY;
       const [x, z] = clampXZ(
@@ -319,7 +326,9 @@ const FurnitureInstance = memo(function FurnitureInstance({
       );
       g.position.x = x;
       g.position.z = z;
-      g.position.y = Math.max(0, g.position.y);
+      // TASK040: live vertical clamp (floor..ceiling) while dragging the
+      // newly-enabled Y arrow; the store clamp re-checks on commit.
+      g.position.y = clampYInsideRoom(g.position.y, FURNITURE[item.type].size, item.scale, item.heightScale ?? 1, dims);
       // TASK034 (defence in depth): the store contract is yaw-only
       // (rotationY). Never let a gizmo interaction leave a residual
       // tilt on X/Z — the commit path only persists rotation.y.
@@ -334,11 +343,16 @@ const FurnitureInstance = memo(function FurnitureInstance({
   };
 
   const def = FURNITURE[item.type];
+  // TASK038: independent height multiplier (1 when absent). Applied to an
+  // inner group so the gizmo's uniform scale group stays untouched — gizmo
+  // scale drags keep working and never wipe the height setting. Models are
+  // modelled floor-at-y=0, so Y-stretch grows upward from the floor/base.
+  const heightScale = item.heightScale ?? 1;
   // Selection box is rendered inside the scaled group, so its local size must
   // be the unscaled footprint plus a scale-compensated padding.
   const selBox: [number, number, number] = [
     def.size[0] + 0.14 / item.scale,
-    def.size[1] + 0.14 / item.scale,
+    def.size[1] * heightScale + 0.14 / item.scale,
     def.size[2] + 0.14 / item.scale,
   ];
 
@@ -360,7 +374,9 @@ const FurnitureInstance = memo(function FurnitureInstance({
         document.body.style.cursor = 'auto';
       }}
     >
-      <FurnitureModel type={item.type} color={item.color} />
+      <group scale={[1, heightScale, 1]}>
+        <FurnitureModel type={item.type} color={item.color} />
+      </group>
       {selected && (
         <mesh ref={setSelMesh} position={[0, selBox[1] / 2 - 0.02 / item.scale, 0]}>
           <boxGeometry args={selBox} />
@@ -393,9 +409,11 @@ const FurnitureInstance = memo(function FurnitureInstance({
           // rings would tilt the object around axes the store cannot
           // represent, and the commit path discards them — dead handles
           // that visually tip the item and then snap it back.
-          // translate: X+Z (floor plane) · rotate: Y only · scale: X only.
+          // TASK040: translate now exposes X+Y+Z (Y = vertical placement,
+          // clamped to [floor, ceiling - effectiveHeight] live above and
+          // again by the store on commit). rotate: Y ring only · scale: X only.
           showX={transformMode !== 'rotate'}
-          showY={transformMode === 'rotate'}
+          showY={transformMode !== 'scale'}
           showZ={transformMode === 'translate'}
           size={1.05}
           translationSnap={0.05}

@@ -59,6 +59,13 @@ export interface FurnitureItem {
   rotationY: number;
   /** uniform scale multiplier */
   scale: number;
+  /**
+   * TASK038: independent vertical (height) multiplier, applied on top of
+   * the uniform scale (effective height = catalog height × scale ×
+   * heightScale). Optional for backward compatibility — absent means 1.
+   * Clamped to 0.5–1.9 wherever it is written (Store + validation).
+   */
+  heightScale?: number;
   /** optional per-item color override */
   color?: string;
 }

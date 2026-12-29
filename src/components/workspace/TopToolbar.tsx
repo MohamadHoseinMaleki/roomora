@@ -8,8 +8,8 @@
 //   - autosave badge    -> project.updatedAt (canonical autosave)
 //   - camera reset      -> engineSceneAdapter bridge (3D only)
 //   - reset / projects / export -> workspace modals (canonical actions)
-// Moh's back-to-home, undo/redo and manual-save controls remain absent:
-// canonical has no home view, no undo history and autosaves.
+// TASK038: the brand block now links back to the landing page (`/`);
+// undo/redo remains absent (canonical has no undo history; it autosaves).
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import {
   Armchair,
@@ -28,6 +28,7 @@ import {
   subscribeStorageStatus,
 } from '@/store/persistence/projectStorage';
 import { Badge, IconButton } from '@/components/ui';
+import { navigateTo } from '@/lib/router';
 import type { ShellEditorMode, ShellViewportMode } from '@/integration/mohUiAdapter';
 import { editorModeFromKind } from '@/integration/mohUiAdapter';
 import { resetEngineView } from '@/integration/useEngineConnected';
@@ -87,7 +88,16 @@ export function TopToolbar({
           </IconButton>
         </span>
 
-        <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+        <a
+          href="/"
+          title="بازگشت به صفحه اصلی رومورا"
+          aria-label="بازگشت به صفحه اصلی رومورا"
+          onClick={(e) => {
+            e.preventDefault();
+            navigateTo('/');
+          }}
+          className="flex items-center gap-2.5 sm:gap-3 shrink-0"
+        >
           <span className="flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-gradient-to-br from-[#c85f3e] to-[#8a3f32] text-white shadow-warm-md">
             <Armchair className="h-5 w-5 sm:h-6 sm:w-6" />
           </span>
@@ -100,7 +110,7 @@ export function TopToolbar({
             </p>
             <p className="text-[11px] text-inkWarm-secondary">طراحی سه‌بعدی دکوراسیون به سبک ایرانی</p>
           </div>
-        </div>
+        </a>
 
         <div className="mx-1 hidden h-8 w-px bg-line md:block" aria-hidden="true" />
 

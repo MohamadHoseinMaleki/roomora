@@ -93,6 +93,10 @@ function normalizeFurnitureItem(raw: unknown, warnings: string[]): FurnitureItem
     rotationY: isFiniteNumber(raw.rotationY) ? raw.rotationY : 0,
     scale: isFiniteNumber(raw.scale) ? clamp(raw.scale, 0.5, 1.9) : 1,
   };
+  // TASK038: independent height multiplier — preserved when finite,
+  // clamped like scale; absent stays absent (means 1), so older saved
+  // projects load unchanged.
+  if (isFiniteNumber(raw.heightScale)) item.heightScale = clamp(raw.heightScale, 0.5, 1.9);
   if (typeof raw.color === 'string' && HEX_RE.test(raw.color)) item.color = raw.color;
   return item;
 }

@@ -38,6 +38,39 @@ export function rotatedHalfExtents(
   return [(sizeX * cos + sizeZ * sin) / 2 + margin, (sizeX * sin + sizeZ * cos) / 2 + margin];
 }
 
+/**
+ * Effective world height of an item (metres): catalog height × uniform
+ * scale × independent height multiplier (TASK038). The vertical bounds
+ * rule (TASK040) is expressed in terms of this: an item's base may rise
+ * at most to `roomHeight - effectiveHeight`, so its top never pierces
+ * the ceiling. Models sit floor-at-y=0 inside the item group, so the
+ * top is exactly `position.y + effectiveHeight`.
+ */
+export function effectiveItemHeight(
+  size: [number, number, number],
+  scale: number,
+  heightScale = 1,
+): number {
+  return size[1] * scale * heightScale;
+}
+
+/**
+ * Clamps a base Y so the item stays between floor and ceiling:
+ * `0 <= y <= max(0, roomHeight - effectiveHeight)`. When the item is
+ * taller than the room the range collapses to the floor (0), matching
+ * the degenerate tiny-room behaviour of `clampXZInsideRoom`.
+ */
+export function clampYInsideRoom(
+  y: number,
+  size: [number, number, number],
+  scale: number,
+  heightScale: number,
+  dims: RoomDimensions,
+): number {
+  const maxY = Math.max(0, dims.height - effectiveItemHeight(size, scale, heightScale));
+  return clamp(y, 0, maxY);
+}
+
 /** Clamps an XZ centre so the rotated footprint stays fully inside the room. */
 export function clampXZInsideRoom(
   x: number,
@@ -57,16 +90,24 @@ export function clampItemInside(item: FurnitureItem, dims: RoomDimensions): Furn
   const def = FURNITURE[item.type];
   if (!def) return item;
   const [x, z] = clampXZInsideRoom(item.position[0], item.position[2], def.size, item.scale, item.rotationY, dims);
+  // TASK040: vertical bounds — the base stays on/above the floor and the
+  // item top (base + effective height, incl. scale & heightScale) stays
+  // at/below the ceiling. Applies uniformly to add/update/duplicate,
+  // room resize, presets and project load (all funnel through here).
+  const y = clampYInsideRoom(item.position[1], def.size, item.scale, item.heightScale ?? 1, dims);
   return {
     ...item,
-    position: [x, Math.max(0, item.position[1]), z],
+    position: [x, y, z],
   };
 }
 
 /** Floor height at which a freshly added item spawns, by type. */
 function spawnBaseY(type: FurnitureType, roomHeight: number): number {
   if (type === 'chandelier') return roomHeight - 1.05;
-  if (type === 'tv') return 0.45;
+  // TASK040: a fresh TV rests on top of the TV stand (0.62 m) instead of
+  // the old 0.45 m offset that sank it into the stand. Derived from the
+  // catalog so the two can never drift apart again.
+  if (type === 'tv') return FURNITURE.tvStand.size[1];
   if (type === 'mirror') return 1.0;
   return 0;
 }
@@ -104,9 +145,16 @@ export const createFurnitureSlice: Slice<
     set((s) => ({
       project: {
         ...s.project,
-        furniture: s.project.furniture.map((it) =>
-          it.id === id ? clampItemInside({ ...it, ...patch }, s.project.dimensions) : it,
-        ),
+        furniture: s.project.furniture.map((it) => {
+          if (it.id !== id) return it;
+          const merged = { ...it, ...patch };
+          // TASK038: height multiplier is clamped like scale (0.5–1.9) no
+          // matter which caller wrote it; undefined means 1 downstream.
+          if (typeof merged.heightScale === 'number' && Number.isFinite(merged.heightScale)) {
+            merged.heightScale = clamp(merged.heightScale, 0.5, 1.9);
+          }
+          return clampItemInside(merged, s.project.dimensions);
+        }),
       },
     })),
 
